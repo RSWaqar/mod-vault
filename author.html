@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111214"><title>MOD VAULT | Author Account</title><link rel="stylesheet" href="styles.css?v=author-admin-publish-1"><link rel="stylesheet" href="admin.css?v=admin-3"><link rel="stylesheet" href="author.css?v=author-admin-1"></head>
 <body class="admin-body"><header class="topbar admin-topbar"><a class="brand" href="./"><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>AUTHOR PORTAL</small></span></a><a class="admin-back" href="account.html">CHANGE PORTAL ↗</a></header>
 <main class="admin-shell author-shell">
-<section id="authPanel" class="admin-panel login-panel"><p class="section-kicker">JOIN THE COMMUNITY</p><h1 id="authTitle">AUTHOR SIGN IN</h1><p class="admin-muted">Use your existing admin login here to connect your author profile to the same account. You do not need a second account.</p>
+<section id="authPanel" class="admin-panel login-panel"><p class="section-kicker">JOIN THE COMMUNITY</p><h1 id="authTitle">AUTHOR SIGN IN</h1><p class="admin-muted">Sign in or register. If you already have admin access, use that same account to connect your author profile. You do not need a second account.</p>
 <form id="authForm"><label for="email">EMAIL</label><input id="email" type="email" autocomplete="email" required placeholder="Your email address"><label for="password">PASSWORD</label><input id="password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"><button class="red-button admin-submit" id="authSubmit" type="submit">SIGN IN</button><p id="authMessage" class="admin-message" role="status"></p></form>
 <button id="toggleAuth" class="text-switch" type="button">Need an account? Register as an author</button></section>
 <section id="authorArea" class="hidden">
@@ -11,8 +11,8 @@
 <section id="workspace" class="hidden">
 <div class="author-profile-strip"><div><p class="section-kicker">SIGNED IN AS</p><h2 id="profileName"></h2><p id="profileHandle" class="admin-muted"></p><a id="profilePublicLink" class="profile-public-link" href="#">OPEN PUBLIC PROFILE ↗</a></div><div class="profile-role-wrap"><span id="profileRole" class="admin-role-tag" hidden>ADMIN</span><span class="submission-status">AUTHOR ACCOUNT</span></div></div>
 <p id="adminPublishNotice" class="admin-publish-notice" hidden></p>
-<section class="admin-panel"><p class="section-kicker">CONTRIBUTE TO THE LIBRARY</p><h2>SUBMIT A MOD</h2><p class="admin-muted">Regular authors submit Nexus Mods links for review. Your unlocked ADMIN account can publish directly and can use Google Drive links for your own mods.</p>
-<form id="submissionForm" class="author-form">
+<section class="admin-panel"><p class="section-kicker">CONTRIBUTE TO THE LIBRARY</p><h2>SUBMIT A MOD</h2><p class="admin-muted">Submit your mod link and details below.</p>
+<p id="submissionInfo" class="admin-muted">Submit a Nexus Mods link. Your mod will remain private until an admin reviews and publishes it.</p><form id="submissionForm" class="author-form">
 <label for="modTitle">MOD TITLE</label><input id="modTitle" required maxlength="120" placeholder="Exact mod name">
 <label for="game">GAME</label><input id="game" required maxlength="100" placeholder="e.g. Mount & Blade II: Bannerlord">
 <label for="category">CATEGORY</label><input id="category" required maxlength="60" placeholder="e.g. Gameplay, UI, Visuals">
