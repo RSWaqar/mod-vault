@@ -64,3 +64,6 @@ loginForm.addEventListener("submit",async event=>{
 $("refresh").addEventListener("click",async()=>{try{await loadSubmissions();say("dashboardMessage","Submissions refreshed.");}catch(e){say("dashboardMessage",e.message||"Refresh failed.");}});
 $("signOut").addEventListener("click",async()=>{await supabase.auth.signOut();loginForm.reset();showLogin();say("loginMessage","Signed out.");});
 await unlockExistingSession();
+
+// Re-check the database unlock periodically so an expired admin session never leaves controls active.
+setInterval(async()=>{if(dashboard.classList.contains("hidden"))return;try{const {data,error}=await supabase.rpc("is_mod_vault_admin_unlocked");if(error||!data){showLogin();say("loginMessage","Your admin unlock expired. Sign in again.");}}catch{showLogin();say("loginMessage","Admin access could not be verified. Sign in again.");}},30000);
