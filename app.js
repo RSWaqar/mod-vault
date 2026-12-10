@@ -149,14 +149,36 @@ async function loadEntries(packId) {
     console.error("MOD VAULT load-order query failed:", error);
   }
 
-  // Final recovery source: the original, committed 36-mod list plus the
-  // six official modules. This keeps every Nexus download link visible even
-  // if Supabase returns an empty result or its public entry policy fails.
-  if (!data?.length) {
+  // RSW REBUILT has a committed recovery copy of all 36 Nexus mods and
+  // six official modules. Merge it by position with database entries so
+  // missing rows, notes or Nexus URLs cannot make the public list disappear.
+  if (selectedPack?.slug === "rsw-rebuilt") {
+    try {
+      const recovered = await loadStaticPackEntries();
+      const merged = new Map(recovered.map(entry => [entry.position, entry]));
+      for (const entry of (data || [])) {
+        const base = merged.get(entry.position) || {};
+        merged.set(entry.position, {
+          ...base,
+          ...entry,
+          title: entry.title || base.title,
+          group_name: entry.group_name || base.group_name,
+          creator_notes: entry.creator_notes || base.creator_notes,
+          install_note: entry.install_note || base.install_note,
+          source_url: entry.source_url || base.source_url,
+          nexus_game_domain: entry.nexus_game_domain || base.nexus_game_domain,
+          nexus_mod_id: entry.nexus_mod_id || base.nexus_mod_id
+        });
+      }
+      data = [...merged.values()].sort((a,b) => a.position - b.position);
+      error = null;
+    } catch (fallbackError) {
+      console.error("MOD VAULT static recovery failed:", fallbackError);
+    }
+  } else if (!data?.length) {
     try {
       data = await loadStaticPackEntries();
       error = null;
-      console.warn("Loaded the preserved RSW REBUILT entries from mods.json.");
     } catch (fallbackError) {
       console.error("MOD VAULT static recovery failed:", fallbackError);
     }
