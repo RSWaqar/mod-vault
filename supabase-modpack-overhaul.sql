@@ -274,3 +274,82 @@ begin
   end if;
 end;
 $$;
+
+
+-- Tighten creator permissions. Published packs are read-only for their creators.
+drop policy if exists modpacks_creator_update on public.modpacks;
+create policy modpacks_creator_update on public.modpacks
+for update to authenticated
+using (
+  (creator_profile_id in (select ap.id from public.author_profiles ap where ap.user_id=(select auth.uid()))
+   and status in ('draft','pending','rejected'))
+  or (select public.is_mod_vault_admin_unlocked())
+)
+with check (
+  (creator_profile_id in (select ap.id from public.author_profiles ap where ap.user_id=(select auth.uid()))
+   and status in ('draft','pending','rejected'))
+  or (select public.is_mod_vault_admin_unlocked())
+);
+
+drop policy if exists modpack_entries_creator_insert on public.modpack_entries;
+create policy modpack_entries_creator_insert on public.modpack_entries
+for insert to authenticated
+with check (exists (
+  select 1 from public.modpacks mp where mp.id=modpack_id and (
+    (mp.creator_profile_id in (select ap.id from public.author_profiles ap where ap.user_id=(select auth.uid()))
+     and mp.status in ('draft','pending','rejected'))
+    or (select public.is_mod_vault_admin_unlocked())
+  )
+));
+
+drop policy if exists modpack_entries_creator_update on public.modpack_entries;
+create policy modpack_entries_creator_update on public.modpack_entries
+for update to authenticated
+using (exists (
+  select 1 from public.modpacks mp where mp.id=modpack_id and (
+    (mp.creator_profile_id in (select ap.id from public.author_profiles ap where ap.user_id=(select auth.uid()))
+     and mp.status in ('draft','pending','rejected'))
+    or (select public.is_mod_vault_admin_unlocked())
+  )
+))
+with check (exists (
+  select 1 from public.modpacks mp where mp.id=modpack_id and (
+    (mp.creator_profile_id in (select ap.id from public.author_profiles ap where ap.user_id=(select auth.uid()))
+     and mp.status in ('draft','pending','rejected'))
+    or (select public.is_mod_vault_admin_unlocked())
+  )
+));
+
+drop policy if exists modpack_entries_creator_delete on public.modpack_entries;
+create policy modpack_entries_creator_delete on public.modpack_entries
+for delete to authenticated
+using (exists (
+  select 1 from public.modpacks mp where mp.id=modpack_id and (
+    (mp.creator_profile_id in (select ap.id from public.author_profiles ap where ap.user_id=(select auth.uid()))
+     and mp.status in ('draft','pending','rejected'))
+    or (select public.is_mod_vault_admin_unlocked())
+  )
+));
+
+create or replace function public.guard_modpack_creator_fields()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  if not public.is_mod_vault_admin_unlocked() then
+    if new.creator_profile_id is distinct from old.creator_profile_id
+       or new.reviewer_note is distinct from old.reviewer_note
+       or new.reviewed_by is distinct from old.reviewed_by
+       or new.reviewed_at is distinct from old.reviewed_at
+       or new.published_at is distinct from old.published_at
+       or new.status not in ('draft','pending','rejected') then
+      raise exception 'Only an unlocked admin can change ownership or review fields';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists modpacks_guard_creator_fields on public.modpacks;
+create trigger modpacks_guard_creator_fields
+before update on public.modpacks
+for each row execute function public.guard_modpack_creator_fields();
