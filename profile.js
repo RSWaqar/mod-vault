@@ -1,48 +1,61 @@
 import { supabase } from "./supabase-client.js";
-const root=document.getElementById("profileContent");
-const params=new URLSearchParams(location.search);
-const handle=params.get("handle");
-const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
-function showError(message){root.replaceChildren(el("p","admin-muted",message));}
-if(!handle){showError("No author handle was provided.");}
-else{
- const {data:author,error}=await supabase.from("author_directory")
-  .select("id,handle,display_name,bio,is_admin,created_at")
-  .eq("handle",handle).maybeSingle();
- if(error)showError("Could not load this profile: "+error.message);
- else if(!author)showError("This author profile does not exist or is private.");
- else{
-  const heading=el("section","profile-hero");
-  const kicker=el("p","section-kicker","MOD VAULT / AUTHOR");
-  const name=el("h1","",author.display_name);
-  const handleLine=el("p","profile-handle","@"+author.handle);
-  heading.append(kicker,name,handleLine);
-  if(author.is_admin)heading.append(el("span","admin-role-tag","ADMIN"));
-  if(author.bio)heading.append(el("p","profile-bio",author.bio));
-  const stats=el("p","admin-muted","Member since "+new Date(author.created_at).toLocaleDateString());
-  heading.append(stats);
-  const section=el("section","profile-mods");
-  const bar=el("div","admin-toolbar");
-  bar.append(el("h2","","PUBLISHED MODS"));
-  section.append(bar);
-  const {data:mods,error:modsError}=await supabase.from("mods")
-   .select("id,title,game,category,description,nexus_url,source_type,version,tags,requirements,created_at")
-   .eq("author_profile_id",author.id).eq("published",true).order("created_at",{ascending:false});
-  if(modsError)section.append(el("p","admin-muted","Could not load published mods: "+modsError.message));
-  else if(!mods.length)section.append(el("div","empty-state","No published mods yet."));
-  else{
-   const list=el("div","submission-list");
-   for(const mod of mods){
-    const card=el("article","submission-card");
-    card.append(el("h3","",mod.title));
-    card.append(el("div","submission-meta",mod.game+" · "+mod.category+(mod.version?" · "+mod.version:"")));
-    card.append(el("p","",mod.description));
-    const link=el("a","",mod.source_type==="google_drive"?"OPEN GOOGLE DRIVE LINK ↗":"OPEN NEXUS MOD PAGE ↗");
-    link.href=mod.nexus_url;link.target="_blank";link.rel="noopener noreferrer";
-    card.append(link);list.append(card);
-   }
-   section.append(list);
+const root = document.getElementById("profileContent");
+const handle = new URLSearchParams(location.search).get("handle");
+const el = (tag, cls, value) => { const item = document.createElement(tag); if (cls) item.className = cls; if (value !== undefined) item.textContent = value; return item; };
+function fail(message) { root.replaceChildren(el("p", "admin-muted", message)); }
+if (!handle) fail("No creator handle was provided.");
+else {
+  const { data: creator, error } = await supabase.from("author_directory")
+    .select("id,handle,display_name,bio,is_admin,created_at")
+    .eq("handle", handle).maybeSingle();
+  if (error) fail("Could not load this creator profile: " + error.message);
+  else if (!creator) fail("This creator profile does not exist or is private.");
+  else {
+    const hero = el("section", "profile-hero");
+    hero.append(el("p", "section-kicker", "MOD VAULT / PACK CREATOR"));
+    hero.append(el("h1", "", creator.display_name));
+    hero.append(el("p", "profile-handle", "@" + creator.handle));
+    if (creator.is_admin) hero.append(el("span", "admin-role-tag admin-role-tag-premium", "✦ ADMIN"));
+    if (creator.bio) hero.append(el("p", "profile-bio", creator.bio));
+    hero.append(el("p", "admin-muted", "Member since " + new Date(creator.created_at).toLocaleDateString()));
+    const section = el("section", "profile-mods");
+    const toolbar = el("div", "admin-toolbar");
+    toolbar.append(el("h2", "", "PUBLISHED MODPACKS"));
+    section.append(toolbar);
+    const { data: packs, error: packError } = await supabase.from("modpacks")
+      .select("id,title,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,published_at")
+      .eq("creator_profile_id", creator.id).eq("status", "published")
+      .order("published_at", { ascending: false });
+    if (packError) section.append(el("p", "admin-muted", "Could not load modpacks: " + packError.message));
+    else if (!packs.length) section.append(el("div", "empty-state", "No published modpacks yet."));
+    else {
+      const list = el("div", "submission-list");
+      for (const pack of packs) {
+        const card = el("article", "submission-card");
+        card.append(el("div", "submission-status", "PUBLISHED MODPACK"));
+        card.append(el("h3", "", pack.title));
+        card.append(el("div", "submission-meta", pack.game_title + " · v" + pack.game_version + (pack.dlc?.length ? " · " + pack.dlc.join(", ") : "")));
+        if (pack.summary) card.append(el("p", "", pack.summary));
+        if (pack.description) card.append(el("p", "", pack.description));
+        const { data: entries } = await supabase.from("modpack_entries")
+          .select("position,title,entry_type,source_url,group_name,install_note,compatibility_note")
+          .eq("modpack_id", pack.id).order("position");
+        const details = document.createElement("details");
+        const summary = el("summary", "", "VIEW LOAD ORDER (" + (entries?.length || 0) + ")");
+        const order = document.createElement("ol"); order.className = "admin-pack-entry-list";
+        for (const entry of entries || []) {
+          const item = document.createElement("li");
+          item.textContent = String(entry.position).padStart(2, "0") + ". " + entry.title + " · " + entry.group_name;
+          if (entry.source_url) {
+            const link = el("a", "", " OPEN ORIGINAL PAGE ↗");
+            link.href = entry.source_url; link.target = "_blank"; link.rel = "noopener noreferrer"; item.append(link);
+          }
+          order.append(item);
+        }
+        details.append(summary, order); card.append(details); list.append(card);
+      }
+      section.append(list);
+    }
+    root.replaceChildren(hero, section);
   }
-  root.replaceChildren(heading,section);
- }
 }
