@@ -279,7 +279,7 @@ grant insert (user_id, handle, display_name, bio, avatar_url, is_public)
 grant update (handle, display_name, bio, avatar_url, is_public)
   on public.author_profiles to authenticated;
 
-grant select on public.author_submissions to authenticated;
+grant select, update, delete on public.author_submissions to authenticated;
 grant insert (
   author_id, title, game, category, description, nexus_url,
   version, image_url, tags, requirements, author_note
