@@ -40,7 +40,7 @@ let entries = [];
 
 function creatorLabel(pack) {
   const profile = pack.author_profiles || {};
-  return profile.handle ? "@" + profile.handle : "MOD VAULT CREATOR";
+  return profile.handle ? "@" + profile.handle : (pack.curator_handle || "@RSWaqar");
 }
 function openPack(pack) {
   selectedPack = pack;
@@ -76,35 +76,48 @@ function openPack(pack) {
 }
 async function loadEntries(packId) {
   modList.replaceChildren(text(modList, "p", "muted", "Loading load order..."));
-  let { data, error } = await supabase.from("modpack_entries")
-    .select("*").eq("modpack_id", packId).order("position", { ascending: true });
+  let data = null;
+  let error = null;
 
-  // Backward-compatible recovery for legacy collections if a migration did not
-  // copy their entries. The old source remains intact and publicly readable.
-  if (!error && (!data || data.length === 0) && selectedPack?.slug === "rsw-rebuilt") {
-    const { data: oldPack } = await supabase.from("collections")
-      .select("id").eq("slug", "rsw-rebuilt").eq("published", true).maybeSingle();
-    if (oldPack) {
-      const legacy = await supabase.from("collection_entries").select("*")
-        .eq("collection_id", oldPack.id).order("position", { ascending: true });
-      if (!legacy.error && legacy.data?.length) {
-        data = legacy.data.map(e => ({
-          id:e.id, position:e.position,
-          entry_type:e.entry_type === "official" ? "official_module" : "nexus_mod",
-          title:e.title, source_url:e.source_url, group_name:e.group_name,
-          creator_notes:e.curator_description, install_note:e.install_note,
-          compatibility_note:"", optional:false,
-          original_author:e.original_author, original_author_url:e.original_author_url,
-          nexus_summary:e.nexus_summary, nexus_description:e.nexus_description,
-          nexus_version:e.nexus_version, metadata_status:e.metadata_status,
-          nexus_mod_id:e.nexus_mod_id, source_type:e.source_type
-        }));
+  if (selectedPack?._legacyCollection) {
+    const legacy = await supabase.from("collection_entries").select("*")
+      .eq("collection_id", packId).order("position", { ascending: true });
+    error = legacy.error;
+    data = legacy.data;
+  } else {
+    const current = await supabase.from("modpack_entries").select("*")
+      .eq("modpack_id", packId).order("position", { ascending: true });
+    data = current.data;
+    error = current.error;
+
+    // If the new table is empty or unavailable, read the still-published
+    // original collection. This keeps previously published packs visible.
+    if (error || !data?.length) {
+      const { data: oldPack } = await supabase.from("collections")
+        .select("id").eq("slug", "rsw-rebuilt").eq("published", true).maybeSingle();
+      if (oldPack) {
+        const legacy = await supabase.from("collection_entries").select("*")
+          .eq("collection_id", oldPack.id).order("position", { ascending: true });
+        if (!legacy.error && legacy.data?.length) {
+          data = legacy.data.map(e => ({
+            id:e.id, position:e.position,
+            entry_type:e.entry_type === "official" ? "official_module" : "nexus_mod",
+            title:e.title, source_url:e.source_url, source_type:e.source_type,
+            group_name:e.group_name, creator_notes:e.curator_description,
+            install_note:e.install_note, compatibility_note:"",
+            optional:false, original_author:e.original_author,
+            original_author_url:e.original_author_url, nexus_summary:e.nexus_summary,
+            nexus_description:e.nexus_description, nexus_version:e.nexus_version,
+            metadata_status:e.metadata_status, nexus_mod_id:e.nexus_mod_id
+          }));
+          error = null;
+        }
       }
     }
   }
   if (error) {
-    modList.replaceChildren(text(modList, "p", "muted", "Could not load this modpack's load order."));
-    console.error(error);
+    modList.replaceChildren(text(modList, "p", "muted", "Could not load this published modpack. Please refresh."));
+    console.error("MOD VAULT load-order query failed:", error);
     return;
   }
   entries = data || [];
@@ -198,15 +211,29 @@ function renderPackCards() {
   }
 }
 async function loadPublicPacks() {
-  const { data, error } = await supabase.from("modpacks")
+  const current = await supabase.from("modpacks")
     .select("id,title,slug,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,published_at,creator_profile_id,author_profiles(handle,display_name,is_admin)")
     .eq("status","published").order("published_at",{ascending:false});
-  if (error) {
-    packGrid.replaceChildren(text(packGrid,"p","muted","Published modpacks could not be loaded. Please refresh."));
-    console.error("MOD VAULT modpack query failed:",error.message);
-    return;
+
+  packs = current.data || [];
+  if (current.error || packs.length === 0) {
+    console.warn("Using original published collections for public library:", current.error?.message || "No new-table packs found.");
+    const legacy = await supabase.from("collections")
+      .select("id,name,slug,game,game_version,dlc,subtitle,description,curator_handle,published")
+      .eq("published",true).order("name",{ascending:true});
+    if (legacy.error) {
+      packGrid.replaceChildren(text(packGrid,"p","muted","Published collections could not be loaded. Please refresh."));
+      console.error("MOD VAULT legacy collection query failed:",legacy.error);
+      return;
+    }
+    packs = (legacy.data || []).map(p => ({
+      id:p.id, title:p.name, slug:p.slug, game_title:p.game,
+      game_version:p.game_version, dlc:p.dlc, summary:p.subtitle || "",
+      description:p.description || "", curator_handle:p.curator_handle || "@RSWaqar",
+      _legacyCollection:true
+    }));
   }
-  packs = data || [];
+
   const gameGroups = [...new Set(packs.map(p=>p.game_title).filter(Boolean))];
   $("homeGameCount").textContent = String(gameGroups.length).padStart(2,"0") + " GAMES";
   $("gamePackCount").textContent = packs.length + " MODPACKS";
@@ -215,7 +242,7 @@ async function loadPublicPacks() {
     const gameTitle = gameGroups[0] || "NO GAMES AVAILABLE";
     feature.querySelector(".feature-copy strong").textContent = gameTitle.toUpperCase();
     feature.querySelector(".feature-copy small").textContent = packs.length + " PUBLISHED MODPACKS";
-    feature.addEventListener("click",()=>show("gameView"));
+    feature.onclick = () => show("gameView");
   }
   const gameTitle = document.querySelector(".game-banner-copy h1");
   if (gameTitle && gameGroups[0]) gameTitle.textContent = gameGroups[0].toUpperCase();
