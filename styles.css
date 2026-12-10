@@ -110,3 +110,18 @@
 .mod-full-description summary{color:#e5e9ee;font-size:8px;font-weight:800;letter-spacing:.1em;cursor:pointer}
 .mod-full-description p{margin:9px 0 0;white-space:pre-wrap}
 .entry-version{color:#9eabb8!important;font-size:9px!important}
+
+
+/* Premium owner marker for the MOD VAULT pack creator. */
+.admin-role-tag-premium{
+  margin-left:7px;
+  padding:4px 8px;
+  border:1px solid #d4ad62;
+  border-radius:3px;
+  color:#ffe2a0;
+  background:linear-gradient(135deg,rgba(118,77,23,.38),rgba(37,29,18,.88));
+  box-shadow:0 0 12px rgba(212,173,98,.2),inset 0 0 8px rgba(255,226,160,.08);
+  letter-spacing:.13em;
+  text-shadow:0 0 8px rgba(255,226,160,.35);
+}
+#packCreatorName,#packCreatorDetail,#packCreatorNote{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px}
