@@ -23,7 +23,7 @@
 <main id="app" class="site-shell">
 <section id="homeView" class="view">
 <section class="masthead"><div class="mast-content"><p class="kicker"><i></i> PLAYER-CURATED MOD COLLECTIONS</p><h1>BUILD YOUR<br><em>OWN WORLD.</em></h1><p>Find ready-to-use modpacks with organised load orders, version details, dependencies and clear installation guides.</p><button class="red-button" onclick="document.getElementById('openGame').click()">EXPLORE THE LIBRARY <b>↗</b></button><img class="mast-art" src="assets/images/New%20Project%2095%20%5B39F2875%5D.png" alt="MOD VAULT 16:9 Bannerlord artwork"></div><div class="mast-caption"><span>MOD VAULT / EST. 2026</span><span>01 GAME CURRENTLY AVAILABLE</span></div></section>
-<section class="home-library" id="library"><div class="section-bar"><div><p class="section-kicker">THE COLLECTION</p><h2>AVAILABLE GAMES</h2></div><span class="section-count">01 / 01</span></div>
+<section class="home-library" id="library"><div class="section-bar"><div><p class="section-kicker">THE COLLECTION</p><h2>AVAILABLE GAMES</h2></div><span class="section-count" id="homeGameCount">LOADING</span></div>
 <button class="game-feature" id="openGame"><img src="assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg" alt="RSW REBUILT Bannerlord collection artwork"><span class="feature-gradient"></span><span class="feature-copy"><span class="red-label">AVAILABLE NOW</span><strong>MOUNT &amp; BLADE II:<br>BANNERLORD</strong><small>1 MODPACK AVAILABLE · WAR SAILS DLC</small></span><span class="feature-arrow">↗</span></button><p class="coming-soon">MORE WORLDS WILL BE ADDED AS NEW PERSONAL COLLECTIONS ARE READY.</p></section>
 
 <section class="about-strip" id="about"><div><p class="section-kicker">WHAT IS MOD VAULT?</p><h2>MODPACKS, MADE CLEAR.<br><span>NO MOD FILE HOSTING.</span></h2></div><p>MOD VAULT helps players organise complete game setups. Each pack includes its target game version, DLC, mod selection, load order, dependencies, compatibility notes and installation steps. Mod pages and downloads stay on their original platforms.</p></section>
@@ -31,8 +31,8 @@
 <section id="gameView" class="view hidden">
 <button class="back-link" data-back-home>← BACK TO ALL GAMES</button>
 <section class="game-banner"><div class="game-banner-shade"></div><div class="game-banner-copy"><p class="section-kicker">GAME LIBRARY / 001</p><h1>MOUNT &amp; BLADE II:<br><em>BANNERLORD</em></h1><p>A curated collection of personal mod builds for Calradia.</p><span class="game-version">PC · TALEWORLDS · WAR SAILS DLC</span></div></section>
-<div class="section-bar game-section-bar"><div><p class="section-kicker">HANDPICKED FOR THIS GAME</p><h2>AVAILABLE MODPACKS</h2></div><span class="section-count">01 COLLECTION</span></div>
-<article class="pack-feature" id="openPack" role="button" tabindex="0"><div class="pack-cover"><img src="assets/images/New%20Project%2095%20%5B78230A4%5D.png" alt="Vanilla+ Gore, Physics, Gear and Diplomacy modpack artwork"></div><div class="pack-feature-copy"><span class="red-label">PERSONAL MODPACK</span><h2>Vanilla+ Gore, Physics, Gear &amp; Diplomacy Build</h2><p>A heavier, more atmospheric Bannerlord setup with expanded combat effects, equipment, character options and kingdom politics.</p><div class="feature-meta"><span>PACK CREATOR <b id="packCreatorName">@RSWAQAR</b></span><span>BANNERLORD V1.4.8</span><span>WAR SAILS</span><span>36 MODS</span></div><span class="text-link">VIEW MODPACK <b>↗</b></span></div><span class="pack-arrow">↗</span></article>
+<div class="section-bar game-section-bar"><div><p class="section-kicker">HANDPICKED FOR THIS GAME</p><h2>AVAILABLE MODPACKS</h2></div><span class="section-count" id="gamePackCount">LOADING</span></div>
+<div id="packGrid" class="pack-grid"><p class="muted">Loading published modpacks...</p></div>
 </section>
 <section id="packView" class="view hidden">
 <button class="back-link" data-back-game>← BACK TO BANNERLORD COLLECTIONS</button>
