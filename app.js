@@ -32,7 +32,7 @@ document.getElementById("homeBtn").addEventListener("click",()=>show("homeView")
 const groupFilter=document.getElementById("groupFilter");
 [...new Set(mods.map(m=>m.group))].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g;groupFilter.appendChild(o);});
 const list=document.getElementById("modList"), search=document.getElementById("search"), sort=document.getElementById("sort");
-let curatorIsAdmin=false;
+let curatorIsAdmin=false,curatorProfileHandle="RSWaqar";
 function render(){
  let items=mods.filter(m=>(!groupFilter.value||m.group===groupFilter.value)&&(`${m.name} ${m.description} ${m.group} ${m.order}`.toLowerCase().includes(search.value.toLowerCase())));
  if(sort.value==="az")items.sort((a,b)=>a.name.localeCompare(b.name));else items.sort((a,b)=>a.order-b.order);
@@ -46,15 +46,15 @@ function render(){
   const h=document.createElement("h3");h.textContent=m.name;
   const desc=document.createElement("p");desc.textContent=m.description;
   body.append(cat,h);
-  const author=document.createElement("p");author.className="mod-author";author.append(document.createTextNode("A personal mod by "));const authorLink=document.createElement("a");authorLink.href="profile.html?handle=RSWaqar";authorLink.textContent="RSWaqar";author.append(authorLink);if(curatorIsAdmin){const badge=document.createElement("span");badge.className="admin-role-tag";badge.textContent="ADMIN";author.append(badge);}body.append(author,desc);
+  const author=document.createElement("p");author.className="mod-author";author.append(document.createTextNode("A personal mod by "));const authorLink=document.createElement("a");authorLink.href="profile.html?handle="+encodeURIComponent(curatorProfileHandle);authorLink.textContent=curatorProfileHandle;author.append(authorLink);if(curatorIsAdmin){const badge=document.createElement("span");badge.className="admin-role-tag";badge.textContent="ADMIN";author.append(badge);}body.append(author,desc);
   if(m.install){const note=document.createElement("p");note.className="install";note.textContent="Setup note: "+m.install;body.append(note);}
   const link=document.createElement("a");link.className="nexus";link.href=`https://www.nexusmods.com/mountandblade2bannerlord/mods/${m.nexusId}`;link.target="_blank";link.rel="noopener noreferrer";link.textContent=`Nexus Mods #${m.nexusId}`;
   el.append(order,body,link);list.append(el);
  });
 }
 search.addEventListener("input",render);groupFilter.addEventListener("change",render);sort.addEventListener("change",render);render();
-supabase.from("author_directory").select("is_admin").eq("handle","RSWaqar").maybeSingle().then(({data,error})=>{
- if(!error&&data){curatorIsAdmin=!!data.is_admin;render();}
+supabase.from("author_directory").select("handle,is_admin,created_at").eq("is_admin",true).order("created_at",{ascending:true}).limit(1).then(({data,error})=>{
+ if(!error&&data&&data.length){curatorProfileHandle=data[0].handle;curatorIsAdmin=true;render();}
 });
 async function loadPublishedMods(){
  const root=document.getElementById("publishedMods");if(!root)return;
