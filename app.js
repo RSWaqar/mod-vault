@@ -45,6 +45,7 @@ const groupFilter = document.getElementById("groupFilter");
 const sort = document.getElementById("sort");
 let collectionEntries = [];
 let curatorHandle = "RSWaqar";
+let curatorIsAdmin = false;
 
 function addText(parent, tag, className, value) {
   const element = document.createElement(tag);
@@ -165,6 +166,10 @@ async function loadCollection() {
   }
 
   curatorHandle = (collection.curator_handle || "@RSWaqar").replace(/^@/, "");
+  const { data: creatorProfile } = await supabase.from("author_directory")
+    .select("handle,display_name,is_admin").eq("handle", curatorHandle).maybeSingle();
+  curatorIsAdmin = creatorProfile?.is_admin === true;
+  const badge = curatorIsAdmin ? "ADMIN" : "";
   const { data, error } = await supabase
     .from("collection_entries")
     .select("*")
@@ -197,6 +202,17 @@ async function loadCollection() {
     groups.forEach(group => groupFilter.add(new Option(group, group)));
   }
   renderCollection();
+  for (const id of ["packCreatorName","packCreatorDetail","packCreatorNote"]) {
+    const target = document.getElementById(id);
+    if (!target) continue;
+    target.textContent = "@" + curatorHandle;
+    if (badge) {
+      const tag = document.createElement("span");
+      tag.className = "admin-role-tag admin-role-tag-premium";
+      tag.textContent = "✦ ADMIN";
+      target.append(tag);
+    }
+  }
 }
 
 search?.addEventListener("input", renderCollection);
@@ -204,46 +220,3 @@ groupFilter?.addEventListener("change", renderCollection);
 sort?.addEventListener("change", renderCollection);
 loadCollection();
 
-async function loadPublishedMods() {
-  const root = document.getElementById("publishedMods");
-  if (!root) return;
-  const { data, error } = await supabase.from("mods")
-    .select("id,title,game,category,description,nexus_url,source_type,author_handle,author_profile_id,author_profiles(handle,display_name,is_admin)")
-    .eq("published", true).order("created_at", { ascending: false }).limit(24);
-  root.replaceChildren();
-  if (error) {
-    addText(root, "p", "admin-muted", "Published mods could not be loaded: " + error.message);
-    return;
-  }
-  if (!data.length) {
-    addText(root, "p", "admin-muted", "No community or admin-published mods yet.");
-    return;
-  }
-  for (const mod of data) {
-    const card = document.createElement("article");
-    card.className = "published-mod-card";
-    addText(card, "h3", "", mod.title);
-    const author = document.createElement("p");
-    author.className = "published-mod-author";
-    const profile = mod.author_profiles;
-    if (profile) {
-      const link = document.createElement("a");
-      link.href = "profile.html?handle=" + encodeURIComponent(profile.handle);
-      link.textContent = profile.display_name + " (@" + profile.handle + ")";
-      author.append(link);
-      if (profile.is_admin) addText(author, "span", "admin-role-tag", "ADMIN");
-    } else author.textContent = mod.author_handle || "MOD VAULT AUTHOR";
-    card.append(author);
-    addText(card, "p", "published-mod-meta", mod.game + " · " + mod.category);
-    addText(card, "p", "", mod.description);
-    const source = document.createElement("a");
-    source.className = "published-mod-link";
-    source.href = mod.nexus_url;
-    source.target = "_blank";
-    source.rel = "noopener noreferrer";
-    source.textContent = mod.source_type === "google_drive" ? "OPEN GOOGLE DRIVE ↗" : "OPEN NEXUS MOD PAGE ↗";
-    card.append(source);
-    root.append(card);
-  }
-}
-loadPublishedMods();
