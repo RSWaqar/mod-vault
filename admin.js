@@ -9,7 +9,7 @@ async function loadPacks() {
   root.replaceChildren();
   root.append(Object.assign(document.createElement("p"), { className: "admin-muted", textContent: "Loading modpacks..." }));
   const { data, error } = await supabase.from("modpacks")
-    .select("id,title,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,status,reviewer_note,created_at,creator_profile_id,author_profiles:creator_profile_id(handle,display_name)")
+    .select("id,title,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,status,reviewer_note,created_at,creator_profile_id,author_profiles(handle,display_name)")
     .order("created_at", { ascending: false });
   if (error) throw error;
   const pending = data.filter(pack => pack.status === "pending");
