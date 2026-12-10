@@ -48,7 +48,8 @@ function openPack(pack) {
   show("packView");
   $("packCreatorDetail").textContent = creatorLabel(pack);
   // Older pack layout does not contain packCreatorName. Keep this optional.
-  $("packCreatorName")?.textContent = creatorLabel(pack);
+  const packCreatorName = $("packCreatorName");
+  if (packCreatorName) packCreatorName.textContent = creatorLabel(pack);
   $("packCreatorNote").textContent = creatorLabel(pack);
   const title = pack.title || "Untitled Modpack";
   const bannerTitle = document.querySelector(".pack-banner-copy h1");
