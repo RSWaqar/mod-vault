@@ -81,3 +81,8 @@
   .mast-art{width:100%;margin-top:20px;border-radius:2px}
   .mast-caption{margin-top:15px !important;gap:12px;font-size:6px}
 }
+
+/* Account and directory navigation additions. */
+.top-actions a.top-home{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.top-actions [hidden]{display:none!important}
+@media(max-width:580px){.top-actions{gap:5px}.top-actions .top-home{font-size:8px;padding:8px 9px;letter-spacing:.06em}.top-actions>span:not(.status-dot){display:none}}
