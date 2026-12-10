@@ -106,6 +106,34 @@ async function loadStaticPackEntries() {
 
 async function loadEntries(packId) {
   modList.replaceChildren(text(modList, "p", "muted", "Loading load order..."));
+
+  // RSW REBUILT's complete original list is committed in mods.json.
+  // Render it directly for the public page instead of waiting for a
+  // Supabase request. Admin and author records remain in Supabase.
+  if (selectedPack?.slug === "rsw-rebuilt") {
+    try {
+      entries = await loadStaticPackEntries();
+      const count = entries.filter(e => e.entry_type !== "official_module").length;
+      document.querySelector(".mods-heading .section-count").textContent = count + " MODS";
+      const stats = document.querySelectorAll(".overview-stats b");
+      if (stats.length >= 3) {
+        stats[0].textContent = count;
+        stats[1].textContent = entries.length - count;
+        stats[2].textContent = entries.length;
+      }
+      if (groupFilter) {
+        groupFilter.replaceChildren(new Option("ALL CATEGORIES", ""));
+        [...new Set(entries.map(e => e.group_name).filter(Boolean))]
+          .forEach(g => groupFilter.add(new Option(g, g)));
+      }
+      renderEntries();
+    } catch (recoveryError) {
+      console.error("MOD VAULT could not load the preserved RSW REBUILT list:", recoveryError);
+      modList.replaceChildren(text(modList, "p", "muted", "The preserved mod list could not be loaded. Please refresh."));
+    }
+    return;
+  }
+
   let data = null;
   let error = null;
 
