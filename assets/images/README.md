@@ -1,11 +1,12 @@
 # MOD VAULT image assets
 
-Upload the two website images into this folder using these exact filenames:
+Website and repository artwork currently stored in this folder:
 
-- `bannerlord-cover.jpg` - Mount & Blade II: Bannerlord game thumbnail.
-- `rsw-pack.jpg` - RSW'S PACK modpack thumbnail.
+| File | Purpose |
+| --- | --- |
+| `56a0a578cad3e3be24fa9bc767f2373e.jpg` | Bannerlord game artwork used on the home page and game page. |
+| `New Project 95 [39F2875].png` | 16:9 RSW REBUILT artwork used as the modpack page hero background. |
+| `New Project 95 [78230A4].png` | Modpack cover artwork used on the game collection card and pack page cover card. |
+| `RSW MODSNew Project 95 [2FDF7C1].png` | Square RSW MODS artwork displayed at the top of the repository README. |
 
-Keep the filenames and lowercase spelling exactly as shown. JPG or JPEG files are preferred. After uploading, the website will reference:
-
-- `assets/images/bannerlord-cover.jpg`
-- `assets/images/rsw-pack.jpg`
+Keep these filenames unchanged unless you also update every reference in the website and documentation.
