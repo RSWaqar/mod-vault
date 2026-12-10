@@ -56,17 +56,17 @@ function openPack(pack) {
     (pack.game_title || "") + (pack.game_version ? " · " + pack.game_version : "");
   const tags = document.querySelector(".banner-tags");
   tags.replaceChildren();
-  [pack.game_version ? "VERSION " + pack.game_version : null, pack.dlc, "MODPACK LOAD ORDER"].filter(Boolean)
+  [pack.game_version ? "VERSION " + pack.game_version : null, ...(Array.isArray(pack.dlc) ? pack.dlc : (pack.dlc ? [pack.dlc] : [])), "MODPACK LOAD ORDER"].filter(Boolean)
     .forEach(label => text(tags, "span", "", label));
   const note = document.querySelector(".author-note");
   note.replaceChildren();
   text(note, "p", "section-kicker", "ABOUT THIS MODPACK");
   text(note, "h2", "", pack.title);
   if (pack.summary) text(note, "p", "", pack.summary);
-  if (pack.description) text(note, "p", "", pack.description);
-  if (pack.compatibility_notes) text(note, "p", "", "COMPATIBILITY: " + pack.compatibility_notes);
-  if (pack.installation_guide) text(note, "p", "", "INSTALLATION GUIDE: " + pack.installation_guide);
-  if (pack.troubleshooting) text(note, "p", "", "TROUBLESHOOTING: " + pack.troubleshooting);
+  if (pack.description) text(note, "p", "pack-long-copy", pack.description);
+  if (pack.compatibility_notes) text(note, "p", "pack-long-copy", "COMPATIBILITY:\\n" + pack.compatibility_notes);
+  if (pack.installation_guide) text(note, "p", "pack-long-copy", "INSTALLATION GUIDE:\\n" + pack.installation_guide);
+  if (pack.troubleshooting) text(note, "p", "pack-long-copy", "TROUBLESHOOTING:\\n" + pack.troubleshooting);
   text(note, "strong", "author-credit", "Modpack curated by " + creatorLabel(pack));
   document.querySelector(".pack-guide")?.classList.add("hidden");
   document.querySelector(".official-note")?.classList.add("hidden");
