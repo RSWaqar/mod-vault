@@ -186,12 +186,16 @@ async function applyRswRebuiltPdfAudit(button) {
     for (const group of groups) {
       const update = {group_name:group.group,compatibility_note:group.compatibility};
       if (group.install) update.install_note = group.install;
-      if (group.from === 36) update.install_note = "MCM rule: Set Non-Aggression Pact Duration to 0 so AI treaties do not block Bellum Civile scripted civil wars.";
-      if (group.from === 37) update.install_note = "MCM rule: Set Chaos Start to OFF so the campaign map starts normally instead of fragmenting immediately.";
       const {data,error} = await supabase.from("modpack_entries").update(update).eq("modpack_id",pack.id).gte("position",group.from).lte("position",group.to).select("id");
       if(error) throw error;
       if(data?.length !== group.to-group.from+1) throw new Error("Unexpected row count for positions "+group.from+"-"+group.to+". Stop and inspect the pack before retrying.");
     }
+    const {data:diplomacyRows,error:diplomacyError} = await supabase.from("modpack_entries").update({install_note:"MCM rule: Set Non-Aggression Pact Duration to 0 so AI treaties do not block Bellum Civile scripted civil wars."}).eq("modpack_id",pack.id).eq("position",36).select("id");
+    if(diplomacyError) throw diplomacyError;
+    if(diplomacyRows?.length !== 1) throw new Error("Diplomacy setting note did not update.");
+    const {data:separatismRows,error:separatismError} = await supabase.from("modpack_entries").update({install_note:"MCM rule: Set Chaos Start to OFF so the campaign map starts normally instead of fragmenting immediately."}).eq("modpack_id",pack.id).eq("position",37).select("id");
+    if(separatismError) throw separatismError;
+    if(separatismRows?.length !== 1) throw new Error("Separatism setting note did not update.");
     const {data:officialRows,error:officialError} = await supabase.from("modpack_entries").update({creator_notes:"Official base-game or War Sails DLC module maintained by TaleWorlds."}).eq("modpack_id",pack.id).gte("position",7).lte("position",12).select("id");
     if(officialError) throw officialError;
     if(officialRows?.length !== 6) throw new Error("Official module notes did not update across all six entries.");
