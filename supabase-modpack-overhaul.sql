@@ -353,3 +353,6 @@ drop trigger if exists modpacks_guard_creator_fields on public.modpacks;
 create trigger modpacks_guard_creator_fields
 before update on public.modpacks
 for each row execute function public.guard_modpack_creator_fields();
+
+-- The public read policies call this helper. It safely returns false for anonymous users.
+grant execute on function public.is_mod_vault_admin_unlocked() to anon, authenticated;
