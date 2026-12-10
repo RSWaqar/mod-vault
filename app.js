@@ -74,6 +74,36 @@ function openPack(pack) {
   side?.classList.add("hidden");
   loadEntries(pack.id);
 }
+async function loadStaticPackEntries() {
+  const response = await fetch("./mods.json", { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load the preserved mod list.");
+  const mods = await response.json();
+  const official = [
+    "Native", "SandBox Core", "CustomBattle",
+    "Sandbox", "StoryMode", "War Sails"
+  ].map((title, i) => ({
+    id: "static-official-" + (i + 7),
+    position: i + 7,
+    entry_type: "official_module",
+    title,
+    group_name: "Official TaleWorlds Modules",
+    creator_notes: "Official TaleWorlds module."
+  }));
+  const downloadable = mods.map(mod => ({
+    id: "static-nexus-" + mod.order,
+    position: mod.order,
+    entry_type: "nexus_mod",
+    title: mod.name,
+    group_name: mod.group,
+    creator_notes: mod.description,
+    install_note: mod.install || "",
+    nexus_game_domain: "mountandblade2bannerlord",
+    nexus_mod_id: mod.nexusId,
+    source_url: "https://www.nexusmods.com/mountandblade2bannerlord/mods/" + mod.nexusId
+  }));
+  return [...downloadable, ...official].sort((a,b) => a.position - b.position);
+}
+
 async function loadEntries(packId) {
   modList.replaceChildren(text(modList, "p", "muted", "Loading load order..."));
   let data = null;
@@ -116,8 +146,23 @@ async function loadEntries(packId) {
     }
   }
   if (error) {
-    modList.replaceChildren(text(modList, "p", "muted", "Could not load this published modpack. Please refresh."));
     console.error("MOD VAULT load-order query failed:", error);
+  }
+
+  // Final recovery source: the original, committed 36-mod list plus the
+  // six official modules. This keeps every Nexus download link visible even
+  // if Supabase returns an empty result or its public entry policy fails.
+  if (!data?.length) {
+    try {
+      data = await loadStaticPackEntries();
+      error = null;
+      console.warn("Loaded the preserved RSW REBUILT entries from mods.json.");
+    } catch (fallbackError) {
+      console.error("MOD VAULT static recovery failed:", fallbackError);
+    }
+  }
+  if (error && !data?.length) {
+    modList.replaceChildren(text(modList, "p", "muted", "Could not load this published modpack. Please refresh."));
     return;
   }
   entries = data || [];
@@ -178,9 +223,14 @@ function renderEntries() {
       a.textContent = "VIEW CREATOR"; curator.append(" · ",a);
     }
     card.append(body);
-    if (entry.source_url) {
+    const nexusUrl = entry.source_url || (
+      entry.nexus_game_domain && entry.nexus_mod_id
+        ? "https://www.nexusmods.com/" + entry.nexus_game_domain + "/mods/" + entry.nexus_mod_id
+        : ""
+    );
+    if (nexusUrl) {
       const a = text(card,"a","nexus",entry.source_type === "google_drive" ? "OPEN ORIGINAL PAGE" : "OPEN NEXUS MODS");
-      a.href = entry.source_url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.href = nexusUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
     }
     modList.append(card);
   }
