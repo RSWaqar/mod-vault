@@ -141,3 +141,10 @@
 .pack-grid .pack-cover{height:155px}
 .pack-grid .pack-feature-copy h2{font-size:20px}
 }
+
+
+/* Preserve the line breaks in detailed modpack guidance imported from PDFs. */
+.pack-long-copy{white-space:pre-line;overflow-wrap:anywhere;line-height:1.75}
+.mod-full-description{margin-top:12px;padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:6px;background:rgba(255,255,255,.025)}
+.mod-full-description summary{cursor:pointer;color:#e5c27b;font-size:11px;letter-spacing:.08em}
+.mod-full-description p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.7}
