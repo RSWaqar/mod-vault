@@ -13,3 +13,5 @@
 .profile-mods{margin-top:24px}
 .profile-mods .admin-toolbar{margin-bottom:12px}
 @media(max-width:580px){.profile-hero{padding:18px}.profile-bio{font-size:12px}.profile-role-wrap{align-items:flex-start}}
+
+.admin-role-tag[hidden]{display:none!important}
