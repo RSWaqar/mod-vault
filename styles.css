@@ -24,3 +24,60 @@
 .guide-groups li span{color:#aeb9c5;margin-top:3px;font-size:10px}
 .guide-footnote{margin:14px 0 0;padding-top:12px;border-top:1px solid #303b48}
 @media(max-width:580px){.pack-guide{padding:13px;margin-bottom:20px}.guide-intro h3{font-size:17px}.guide-grid,.guide-groups ol{grid-template-columns:minmax(0,1fr)}.guide-card{padding:11px}.guide-card p,.guide-groups li span,.guide-footnote{font-size:10px}}
+
+
+/* Home hero final layout: one image, below all copy, no background artwork. */
+.masthead{
+  height:auto !important;
+  min-height:0 !important;
+  padding:54px max(calc((100% - 1120px)/2),8vw) 28px !important;
+  margin:0 calc((1200px - 100vw)/2) !important;
+  display:flex;
+  flex-direction:column;
+  background:
+    radial-gradient(ellipse at 82% 18%,rgba(70,82,96,.22),transparent 48%),
+    linear-gradient(115deg,#0c0f13 0%,#141a21 55%,#101419 100%) !important;
+  border-bottom:1px solid #303b48;
+}
+.mast-content{
+  position:relative !important;
+  inset:auto !important;
+  width:100%;
+  max-width:720px;
+  margin:0 auto;
+}
+.mast-content>p:not(.kicker){max-width:560px}
+.mast-art{
+  display:block;
+  width:100%;
+  max-width:900px;
+  aspect-ratio:16/9;
+  height:auto;
+  object-fit:cover;
+  margin:28px auto 0;
+  border:1px solid #394653;
+  border-radius:3px;
+  box-shadow:0 14px 38px rgba(0,0,0,.42),0 0 0 1px rgba(240,68,79,.08);
+}
+.mast-caption{
+  position:relative !important;
+  inset:auto !important;
+  width:100%;
+  max-width:1120px;
+  margin:18px auto 0 !important;
+  padding:0;
+}
+@media(max-width:850px){
+  .masthead{height:auto !important;padding:42px 7vw 25px !important;margin:0 -20px !important}
+  .mast-content{left:auto !important;top:auto !important}
+  .mast-art{max-width:100%;margin-top:23px}
+  .mast-caption{left:auto !important;right:auto !important}
+}
+@media(max-width:580px){
+  .masthead{height:auto !important;padding:32px 18px 22px !important;margin:0 -15px !important}
+  .mast-content{left:auto !important;right:auto !important;top:auto !important}
+  .mast-content h1{font-size:clamp(52px,14vw,67px)}
+  .mast-content>p:not(.kicker){font-size:12px;max-width:330px;margin:17px 0 20px}
+  .mast-art{width:100%;margin-top:20px;border-radius:2px}
+  .mast-caption{margin-top:15px !important;gap:12px;font-size:6px}
+}
