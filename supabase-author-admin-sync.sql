@@ -16,9 +16,9 @@ alter table public.author_submissions
   drop constraint if exists author_submissions_source_link_check;
 alter table public.author_submissions
   add constraint author_submissions_source_link_check check (
-    (source_type = 'nexus' and nexus_url ~* '^https://(www\\.)?nexusmods\\.com/')
+    (source_type = 'nexus' and nexus_url ~* '^https://(www\.)?nexusmods\.com/')
     or
-    (source_type = 'google_drive' and nexus_url ~* '^https://(drive|docs)\\.google\\.com/')
+    (source_type = 'google_drive' and nexus_url ~* '^https://(drive|docs)\.google\.com/')
   );
 
 alter table public.author_submissions
@@ -75,7 +75,7 @@ set is_admin = exists (
 create or replace view public.author_directory
 with (security_invoker = true)
 as
-select id, handle, display_name, bio, avatar_url, is_admin, created_at
+select id, handle, display_name, bio, avatar_url, created_at, is_admin
 from public.author_profiles
 where is_public = true;
 
@@ -134,7 +134,7 @@ begin
   end if;
 
   if p_source_type = 'nexus'
-     and coalesce(p_source_url,'') !~* '^https://(www\\.)?nexusmods\\.com/' then
+     and coalesce(p_source_url,'') !~* '^https://(www\.)?nexusmods\.com/' then
     raise exception 'Enter a valid HTTPS Nexus Mods URL';
   end if;
 
@@ -142,7 +142,7 @@ begin
     if not v_direct_publish then
       raise exception 'Google Drive publishing requires your unlocked admin account';
     end if;
-    if coalesce(p_source_url,'') !~* '^https://(drive|docs)\\.google\\.com/' then
+    if coalesce(p_source_url,'') !~* '^https://(drive|docs)\.google\.com/' then
       raise exception 'Enter a valid HTTPS Google Drive link';
     end if;
   end if;
@@ -158,10 +158,10 @@ begin
   values(
     v_author.id,trim(p_title),trim(p_game),coalesce(nullif(trim(p_category),''),'Other'),
     trim(p_description),trim(p_source_url),p_source_type,
-    nullif(trim(coalesce(p_version,'')),''),nullif(trim(coalesce(p_image_url),'')),
-    coalesce(p_tags,'{}'),nullif(trim(coalesce(p_requirements),'')),
+    nullif(trim(coalesce(p_version,'')),''),nullif(trim(coalesce(p_image_url,'')),''),
+    coalesce(p_tags,'{}'),nullif(trim(coalesce(p_requirements,'')),''),
     case when v_direct_publish then 'approved' else 'pending' end,
-    nullif(trim(coalesce(p_author_note),'')),
+    nullif(trim(coalesce(p_author_note,'')),''),
     case when v_direct_publish then v_user else null end,
     case when v_direct_publish then now() else null end
   )
@@ -175,9 +175,9 @@ begin
     values(
       trim(p_title),'@'||v_author.handle,'@'||v_author.handle,trim(p_game),
       coalesce(nullif(trim(p_category),''),'Other'),trim(p_description),
-      trim(p_source_url),p_source_type,nullif(trim(coalesce(p_version),'')),
-      nullif(trim(coalesce(p_image_url),'')),coalesce(p_tags,'{}'),
-      nullif(trim(coalesce(p_requirements),'')),true,v_author.id,
+      trim(p_source_url),p_source_type,nullif(trim(coalesce(p_version,'')),''),
+      nullif(trim(coalesce(p_image_url,'')),''),coalesce(p_tags,'{}'),
+      nullif(trim(coalesce(p_requirements,'')),''),true,v_author.id,
       case when p_source_type='nexus' and p_source_url ~* '/mods/[0-9]+'
         then substring(p_source_url from '/mods/([0-9]+)')::bigint else null end
     );
