@@ -133,4 +133,12 @@ supabase.auth.onAuthStateChange((event,session)=>{
  if(event==="SIGNED_OUT"||!session)resetToLogin();
 });
 try{await showWorkspace();}catch(error){resetToLogin(error.message||"Could not load your account.");}
+setInterval(async()=>{
+ if(!adminAccount||!currentUser)return;
+ try{
+  const {data,error}=await supabase.rpc("is_mod_vault_admin_unlocked");
+  adminUnlocked=!error&&data===true;
+  updateSourceOptions();
+ }catch{adminUnlocked=false;updateSourceOptions();}
+},30000);
 setAuthMode();
