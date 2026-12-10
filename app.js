@@ -89,7 +89,8 @@ async function loadStaticPackEntries() {
     entry_type: "official_module",
     title,
     group_name: "Official TaleWorlds Modules",
-    creator_notes: "Official TaleWorlds module."
+    creator_notes: "Official base-game or War Sails DLC module maintained by TaleWorlds.",
+    compatibility_note: "Keep in the native TaleWorlds order at positions 7-12, directly below the six mandatory core frameworks."
   }));
   const downloadable = mods.map(mod => ({
     id: "static-nexus-" + mod.order,
@@ -99,6 +100,7 @@ async function loadStaticPackEntries() {
     group_name: mod.group,
     creator_notes: mod.description,
     install_note: mod.install || "",
+    compatibility_note: mod.compatibility || "",
     nexus_game_domain: "mountandblade2bannerlord",
     nexus_mod_id: mod.nexusId,
     source_url: "https://www.nexusmods.com/mountandblade2bannerlord/mods/" + mod.nexusId
