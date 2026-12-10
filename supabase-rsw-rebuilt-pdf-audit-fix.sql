@@ -18,26 +18,26 @@ begin
   set
     summary='Vanilla+ Gore, Physics, Gear & Diplomacy Build',
     description=
-      'A 42-position Bannerlord load order with 36 downloadable mods and 6 official TaleWorlds modules. The build keeps its five gore, ragdoll-physics and equipment pillars while preserving vanilla combat, troop composition and AI behaviour. It adds diplomacy, civil wars, espionage, equipment, mounts and character customisation.\n\n' ||
-      'LOAD-ORDER GROUPS\n' ||
-      'A. Mandatory Core Frameworks, positions 1-6. Load these at the very top in the listed order.\n' ||
-      'B. Official TaleWorlds Modules, positions 7-12. Keep Native, SandBox Core, CustomBattle, Sandbox, StoryMode and War Sails in their native order.\n' ||
-      'C. Gore, Ragdoll Physics & Gear, positions 13-20. Use v1.4.x files and apply the Stagger And Ragdoll configuration below.\n' ||
-      'D. Extra Armor, Clothing & Mounts, positions 21-27. These are item additions intended to preserve vanilla combat formulas.\n' ||
-      'E. Body Mesh, Hair & Character Customisation, positions 28-31. Cosmetic tools only, with vanilla troop compositions unchanged.\n' ||
-      'F. Graphics, Lighting & Battlefield Atmosphere, positions 32-35. Visual additions that do not intentionally change combat rules or AI behaviour.\n' ||
+      E'A 42-position Bannerlord load order with 36 downloadable mods and 6 official TaleWorlds modules. The build keeps its five gore, ragdoll-physics and equipment pillars while preserving vanilla combat, troop composition and AI behaviour. It adds diplomacy, civil wars, espionage, equipment, mounts and character customisation.\n\n' ||
+      E'LOAD-ORDER GROUPS\n' ||
+      E'A. Mandatory Core Frameworks, positions 1-6. Load these at the very top in the listed order.\n' ||
+      E'B. Official TaleWorlds Modules, positions 7-12. Keep Native, SandBox Core, CustomBattle, Sandbox, StoryMode and War Sails in their native order.\n' ||
+      E'C. Gore, Ragdoll Physics & Gear, positions 13-20. Use v1.4.x files and apply the Stagger And Ragdoll configuration below.\n' ||
+      E'D. Extra Armor, Clothing & Mounts, positions 21-27. These are item additions intended to preserve vanilla combat formulas.\n' ||
+      E'E. Body Mesh, Hair & Character Customisation, positions 28-31. Cosmetic tools only, with vanilla troop compositions unchanged.\n' ||
+      E'F. Graphics, Lighting & Battlefield Atmosphere, positions 32-35. Visual additions that do not intentionally change combat rules or AI behaviour.\n' ||
       'G. Diplomacy, Politics & Kingdom Overhauls, positions 36-42. Political, espionage and fief-management systems.',
     compatibility_notes=
-      'TARGET: Mount & Blade II: Bannerlord v1.4.8 with War Sails DLC. The PDF locks this version because DismembermentPlus v2.0.8.8 and Realistic Blood v1.1.8 target the v1.4.x branch. Recheck each original Nexus Files tab before installing, because mod releases can change.\n\n' ||
+      E'TARGET: Mount & Blade II: Bannerlord v1.4.8 with War Sails DLC. The PDF locks this version because DismembermentPlus v2.0.8.8 and Realistic Blood v1.1.8 target the v1.4.x branch. Recheck each original Nexus Files tab before installing, because mod releases can change.\n\n' ||
       'DO NOT INSTALL: Realistic Battle Mod (RBM), My Little Warband, Calradia at War, Xorberax''s Legacy or Serve as Soldier. The build intentionally keeps vanilla combat, troop and AI behaviour.\n' ||
       'DO NOT INSTALL RBM PATCHES: Exclude the optional RBM patches for Open Source Armory, Open Source Weaponry, Open Source Saddlery, Swadian Armoury and Bahamut''s Armory. The PDF warns these patches can overwrite armour stats and alter vanilla damage values when RBM is absent.\n' ||
-      'DO NOT ADD BANNER KINGS OR EXTRA TROOP MODS: The PDF identifies conflicts with Bellum Civile and War Sails naval mechanics. Keep the political stack to Diplomacy, Separatism, Bellum Civile and Fourberie.\n' ||
+      E'DO NOT ADD BANNER KINGS OR EXTRA TROOP MODS: The PDF identifies conflicts with Bellum Civile and War Sails naval mechanics. Keep the political stack to Diplomacy, Separatism, Bellum Civile and Fourberie.\n' ||
       'Keep the listed official TaleWorlds modules in their native order at positions 7-12.',
     installation_guide=
-      'Install and enable the modules in the exact numbered order shown below. Keep positions 1-6 at the top, followed by the six official TaleWorlds modules at positions 7-12. Download the v1.4.x or v1.4.8 main files specified in each entry. Do not install excluded compatibility patches.\n\n' ||
-      'BLSE: Extract its files directly into bin\\Win64_Shipping_Client\\ and launch using Bannerlord.BLSE.LauncherEx.exe. The PDF identifies this as essential for non-Steam/repack builds.\n\n' ||
-      'WINDOWS DLL UNBLOCK: Before first launch, open PowerShell in the Bannerlord root folder and run exactly:\n' ||
-      'dir -Path "Modules" -Recurse | Unblock-File\n\n' ||
+      E'Install and enable the modules in the exact numbered order shown below. Keep positions 1-6 at the top, followed by the six official TaleWorlds modules at positions 7-12. Download the v1.4.x or v1.4.8 main files specified in each entry. Do not install excluded compatibility patches.\n\n' ||
+      E'BLSE: Extract its files directly into bin\\Win64_Shipping_Client\\ and launch using Bannerlord.BLSE.LauncherEx.exe. The PDF identifies this as essential for non-Steam/repack builds.\n\n' ||
+      E'WINDOWS DLL UNBLOCK: Before first launch, open PowerShell in the Bannerlord root folder and run exactly:\n' ||
+      E'dir -Path "Modules" -Recurse | Unblock-File\n\n' ||
       'After installation, apply the required Mod Configuration Menu settings listed in the relevant load-order entries. Back up saves before testing a changed load order.',
     troubleshooting=
       'If you encounter crashes after changing the list, first confirm Bannerlord v1.4.8 and War Sails, restore the exact load order, and remove excluded RBM patches or extra combat/troop overhauls. For Windows DLL loading problems, run the PowerShell Unblock-File command in the installation guide. Better Exception Window is included at position 5 to help identify the module involved. The PDF does not provide a universal crash fix, so check the original mod page and logs for version-specific issues.',
