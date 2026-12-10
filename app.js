@@ -46,8 +46,8 @@ function render(){
   const h=document.createElement("h3");h.textContent=m.name;
   const desc=document.createElement("p");desc.textContent=m.description;
   body.append(cat,h);
-  if(m.install){const note=document.createElement("p");note.className="install";note.textContent="Setup note: "+m.install;body.append(note);}
   const author=document.createElement("p");author.className="mod-author";author.append(document.createTextNode("A personal mod by "));const authorLink=document.createElement("a");authorLink.href="profile.html?handle=RSWaqar";authorLink.textContent="RSWaqar";author.append(authorLink);if(curatorIsAdmin){const badge=document.createElement("span");badge.className="admin-role-tag";badge.textContent="ADMIN";author.append(badge);}body.append(author,desc);
+  if(m.install){const note=document.createElement("p");note.className="install";note.textContent="Setup note: "+m.install;body.append(note);}
   const link=document.createElement("a");link.className="nexus";link.href=`https://www.nexusmods.com/mountandblade2bannerlord/mods/${m.nexusId}`;link.target="_blank";link.rel="noopener noreferrer";link.textContent=`Nexus Mods #${m.nexusId}`;
   el.append(order,body,link);list.append(el);
  });
