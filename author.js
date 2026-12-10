@@ -19,7 +19,8 @@ function updateSourceOptions(){
   say("adminPublishNotice",adminUnlocked
    ?"ADMIN account linked. Your submissions publish immediately while this admin unlock remains active."
    :"ADMIN account linked. Unlock Admin Control first for direct publishing. Nexus submissions can still enter normal review.");
- }
+  $("submissionInfo").textContent="Your ADMIN account can publish directly after the second password unlock. Google Drive links are available only while that unlock is active.";
+ }else{$("submissionInfo").textContent="Submit a Nexus Mods link. Your mod will remain private until an admin reviews and publishes it.";}
 }
 $("toggleAuth").addEventListener("click",()=>{registerMode=!registerMode;setAuthMode();say("authMessage","");});
 async function showWorkspace(){
