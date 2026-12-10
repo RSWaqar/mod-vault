@@ -86,3 +86,17 @@
 .top-actions a.top-home{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .top-actions [hidden]{display:none!important}
 @media(max-width:580px){.top-actions{gap:5px}.top-actions .top-home{font-size:8px;padding:8px 9px;letter-spacing:.06em}.top-actions>span:not(.status-dot){display:none}}
+
+/* Public author credits and published mod cards. */
+.mod-author a,.published-mod-author a{color:#f1f3f5;text-decoration:none;border-bottom:1px solid #a83b40}
+.mod-author a:hover,.published-mod-author a:hover{color:#ff858b}
+.admin-role-tag{display:inline-flex;align-items:center;vertical-align:middle;margin-left:8px;padding:3px 7px;border:1px solid #a83b40;border-radius:2px;background:rgba(168,59,64,.14);color:#ff8b91;font:800 8px/1 Inter,sans-serif;letter-spacing:.14em}
+.published-library{padding:35px 0 42px;border-bottom:1px solid #303b48}
+.published-mod-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.published-mod-card{min-width:0;padding:17px;background:#151b22;border:1px solid #303b48;border-radius:3px}
+.published-mod-card h3{margin:0 0 8px;color:#f3f5f7;font:700 21px var(--display);overflow-wrap:anywhere}
+.published-mod-card p{font-size:11px;line-height:1.65;color:#aeb9c5;overflow-wrap:anywhere}
+.published-mod-card .published-mod-author{margin:0 0 5px;color:#d9dfe5}
+.published-mod-meta{margin:0 0 9px;font-size:9px!important;letter-spacing:.08em;text-transform:uppercase}
+.published-mod-link{display:inline-block;margin-top:7px;color:#ff858b;font-size:9px;font-weight:800;letter-spacing:.1em;text-decoration:none}
+@media(max-width:580px){.published-library{padding:27px 0 30px}.published-mod-grid{grid-template-columns:minmax(0,1fr)}.published-mod-card{padding:14px}.published-mod-card h3{font-size:19px}}
