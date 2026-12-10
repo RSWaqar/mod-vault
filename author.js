@@ -1,145 +1,280 @@
 import { supabase } from "./supabase-client.js";
-const $=id=>document.getElementById(id);
-let registerMode=false,currentUser=null,currentProfile=null,adminAccount=false,adminUnlocked=false;
-const say=(id,value)=>{$(id).textContent=value||"";};
-function setAuthMode(){
- $("authTitle").textContent=registerMode?"CREATE AUTHOR ACCOUNT":"AUTHOR SIGN IN";
- $("authSubmit").textContent=registerMode?"CREATE ACCOUNT":"SIGN IN";
- $("toggleAuth").textContent=registerMode?"Already registered? Sign in":"Need an account? Register as an author";
- $("password").autocomplete=registerMode?"new-password":"current-password";
+const $ = id => document.getElementById(id);
+let registerMode = false, currentUser = null, currentProfile = null, packs = [];
+
+const say = (id, message) => { $(id).textContent = message || ""; };
+const node = (tag, cls, value) => {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (value !== undefined) el.textContent = value;
+  return el;
+};
+function authMode() {
+  $("authTitle").textContent = registerMode ? "CREATE ACCOUNT" : "SIGN IN";
+  $("authSubmit").textContent = registerMode ? "REGISTER" : "SIGN IN";
+  $("toggleAuth").textContent = registerMode ? "Already registered? Sign in" : "Need an account? Register";
+  $("password").autocomplete = registerMode ? "new-password" : "current-password";
 }
-function resetToLogin(message=""){
- $("authorArea").classList.add("hidden");$("authPanel").classList.remove("hidden");
- currentUser=null;currentProfile=null;adminAccount=false;adminUnlocked=false;say("authMessage",message);
+function showLogin(message = "") {
+  $("creatorArea").classList.add("hidden");
+  $("authPanel").classList.remove("hidden");
+  currentUser = null;
+  currentProfile = null;
+  say("authMessage", message);
 }
-function updateSourceOptions(){
- $("googleDriveOption").hidden=!adminAccount;
- $("adminPublishNotice").hidden=!adminAccount;
- if(adminAccount){
-  say("adminPublishNotice",adminUnlocked
-   ?"ADMIN account linked. Your submissions publish immediately while this admin unlock remains active."
-   :"ADMIN account linked. Unlock Admin Control first for direct publishing. Nexus submissions can still enter normal review.");
-  $("submissionInfo").textContent="Your ADMIN account can publish directly after the second password unlock. Google Drive links are available only while that unlock is active.";
- }else{$("submissionInfo").textContent="Submit a Nexus Mods link. Your mod will remain private until an admin reviews and publishes it.";}
+function slugify(value) {
+  return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 90);
 }
-$("toggleAuth").addEventListener("click",()=>{registerMode=!registerMode;setAuthMode();say("authMessage","");});
-async function showWorkspace(){
- const {data:{user},error:userError}=await supabase.auth.getUser();
- if(userError)throw userError;
- if(!user){resetToLogin();return;}
- const {data:isAdmin,error:adminError}=await supabase.rpc("is_mod_vault_admin");
- adminAccount=!adminError&&isAdmin===true;
- adminUnlocked=false;
- if(adminAccount){
-  const {data:unlocked,error:unlockError}=await supabase.rpc("is_mod_vault_admin_unlocked");
-  adminUnlocked=!unlockError&&unlocked===true;
- }
- const {data:profile,error:profileError}=await supabase.from("author_profiles").select("*").eq("user_id",user.id).maybeSingle();
- if(profileError)throw profileError;
- currentUser=user;currentProfile=profile;
- $("authPanel").classList.add("hidden");$("authorArea").classList.remove("hidden");
- updateSourceOptions();
- if(!profile){$("profileSetup").classList.remove("hidden");$("workspace").classList.add("hidden");return;}
- $("profileSetup").classList.add("hidden");$("workspace").classList.remove("hidden");
- $("welcomeTitle").textContent="WELCOME, "+profile.display_name.toUpperCase();
- $("profileName").textContent=profile.display_name;
- $("profileHandle").textContent="@"+profile.handle;
- $("profileRole").hidden=!profile.is_admin;
- $("profilePublicLink").href="profile.html?handle="+encodeURIComponent(profile.handle);
- await loadMySubmissions();
-}
-async function loadMySubmissions(){
- if(!currentProfile)return;
- const {data,error}=await supabase.from("author_submissions").select("id,title,game,status,source_type,reviewer_note,created_at").eq("author_id",currentProfile.id).order("created_at",{ascending:false});
- if(error)throw error;
- const list=$("mySubmissions");list.replaceChildren();
- if(!data.length){const empty=document.createElement("div");empty.className="empty-state";empty.textContent="You have not submitted any mods yet.";list.append(empty);return;}
- for(const item of data){
-  const card=document.createElement("article");card.className="submission-card";
-  const status=document.createElement("div");status.className="submission-status";status.textContent=item.status.replace("_"," ").toUpperCase();
-  const title=document.createElement("h3");title.textContent=item.title;
-  const meta=document.createElement("div");meta.className="submission-meta";meta.textContent=item.game+" · "+(item.source_type==="google_drive"?"GOOGLE DRIVE":"NEXUS MODS")+" · "+new Date(item.created_at).toLocaleString();
-  card.append(status,title,meta);
-  if(item.reviewer_note){const note=document.createElement("p");note.textContent="Reviewer note: "+item.reviewer_note;card.append(note);}
-  list.append(card);
- }
-}
-$("authForm").addEventListener("submit",async event=>{
- event.preventDefault();const button=$("authSubmit");button.disabled=true;say("authMessage",registerMode?"Creating account...":"Signing in...");
- try{
-  const email=$("email").value.trim(),password=$("password").value;
-  if(registerMode){
-   const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
-   if(error)throw error;
-   if(!data.session){say("authMessage","Account created. Confirm your email, then return here and sign in.");return;}
-  }else{
-   const {error}=await supabase.auth.signInWithPassword({email,password});if(error)throw error;
+function parseNexusUrl(raw) {
+  const url = new URL(raw);
+  if (url.protocol !== "https:" || !/(^|\.)nexusmods\.com$/i.test(url.hostname)) {
+    throw new Error("Use an original HTTPS Nexus Mods page.");
   }
-  await showWorkspace();
- }catch(error){say("authMessage",error.message||"Authentication failed.");}
- finally{button.disabled=false;}
-});
-$("profileForm").addEventListener("submit",async event=>{
- event.preventDefault();if(!currentUser)return;
- const button=$("profileForm").querySelector("button");button.disabled=true;say("profileMessage","Saving profile...");
- try{
-  const {data,error}=await supabase.from("author_profiles").insert({
-   user_id:currentUser.id,handle:$("handle").value.trim(),display_name:$("displayName").value.trim(),
-   bio:$("bio").value.trim(),is_public:true
-  }).select().single();
-  if(error)throw error;currentProfile=data;await showWorkspace();
- }catch(error){say("profileMessage",error.message||"Could not save profile.");}
- finally{button.disabled=false;}
-});
-$("sourceType").addEventListener("change",()=>{
- $("sourceUrl").placeholder=$("sourceType").value==="google_drive"
-  ?"https://drive.google.com/file/d/...":"https://www.nexusmods.com/...";
-});
-$("submissionForm").addEventListener("submit",async event=>{
- event.preventDefault();if(!currentProfile)return;
- const button=$("submissionForm").querySelector("button");button.disabled=true;
- say("submissionMessage","Publishing or sending for review...");
- const url=$("sourceUrl").value.trim(),sourceType=$("sourceType").value;
- try{
-  const parsed=new URL(url);
-  if(parsed.protocol!=="https:")throw new Error("Use a secure HTTPS link.");
-  if(sourceType==="nexus"&&!/(^|\.)nexusmods\.com$/i.test(parsed.hostname))throw new Error("Enter a valid Nexus Mods URL.");
-  if(sourceType==="google_drive"&&(!adminAccount||!adminUnlocked||!/(^|\.)drive\.google\.com$|(^|\.)docs\.google\.com$/i.test(parsed.hostname)))throw new Error("Google Drive links require your unlocked ADMIN account and a valid Google Drive URL.");
-  const {data,error}=await supabase.rpc("author_submit_mod",{
-   p_title:$("modTitle").value.trim(),p_game:$("game").value.trim(),
-   p_category:$("category").value.trim(),p_description:$("description").value.trim(),
-   p_source_url:url,p_source_type:sourceType,
-   p_version:$("version").value.trim()||null,p_image_url:$("imageUrl").value.trim()||null,
-   p_tags:$("tags").value.split(",").map(x=>x.trim()).filter(Boolean),
-   p_requirements:$("requirements").value.trim()||null,
-   p_author_note:$("authorNote").value.trim()||null
+  const match = url.pathname.match(/^\/games\/([^/]+)\/mods\/(\d+)/i)
+    || url.pathname.match(/^\/([^/]+)\/mods\/(\d+)/i);
+  if (!match) throw new Error("That link does not look like a Nexus mod page with a game domain and mod ID.");
+  return { domain: match[1], id: Number(match[2]), url: url.href.split("?")[0] };
+}
+async function showWorkspace() {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!user) { showLogin(); return; }
+  const { data: profile, error } = await supabase.from("author_profiles")
+    .select("id,handle,display_name,bio,is_admin").eq("user_id", user.id).maybeSingle();
+  if (error) throw error;
+  currentUser = user;
+  currentProfile = profile;
+  $("authPanel").classList.add("hidden");
+  $("creatorArea").classList.remove("hidden");
+  if (!profile) {
+    $("profileSetup").classList.remove("hidden");
+    $("workspace").classList.add("hidden");
+    return;
+  }
+  $("profileSetup").classList.add("hidden");
+  $("workspace").classList.remove("hidden");
+  $("welcomeTitle").textContent = "WELCOME, " + profile.display_name.toUpperCase();
+  $("profileName").textContent = profile.display_name;
+  $("profileHandle").textContent = "@" + profile.handle;
+  $("profileRole").hidden = !profile.is_admin;
+  $("profilePublicLink").href = "profile.html?handle=" + encodeURIComponent(profile.handle);
+  await loadPacks();
+}
+async function loadPacks() {
+  if (!currentProfile) return;
+  const { data, error } = await supabase.from("modpacks")
+    .select("id,title,slug,game_title,game_version,status,updated_at")
+    .eq("creator_profile_id", currentProfile.id)
+    .order("updated_at", { ascending: false });
+  if (error) throw error;
+  packs = data || [];
+  const select = $("entryPack");
+  const selected = select.value;
+  select.replaceChildren(new Option("SELECT A PACK", ""));
+  packs.filter(pack => ["draft", "pending", "rejected"].includes(pack.status))
+    .forEach(pack => select.add(new Option(pack.title + " · " + pack.status.toUpperCase(), pack.id)));
+  if (packs.some(pack => pack.id === selected)) select.value = selected;
+  renderPacks();
+  await loadEntries();
+}
+function renderPacks() {
+  const root = $("myPacks");
+  root.replaceChildren();
+  if (!packs.length) {
+    root.append(node("p", "admin-muted", "You have not created a modpack yet."));
+    return;
+  }
+  for (const pack of packs) {
+    const card = node("article", "submission-card studio-pack-card");
+    card.append(node("div", "submission-status", pack.status.toUpperCase()));
+    card.append(node("h3", "", pack.title));
+    card.append(node("div", "submission-meta", pack.game_title + " · v" + pack.game_version + " · Updated " + new Date(pack.updated_at).toLocaleString()));
+    const actions = node("div", "review-actions");
+    const choose = node("button", "", "EDIT LOAD ORDER");
+    choose.type = "button";
+    choose.addEventListener("click", () => { $("entryPack").value = pack.id; loadEntries(); $("entryForm").scrollIntoView({ behavior: "smooth", block: "start" }); });
+    actions.append(choose);
+    if (["draft", "rejected"].includes(pack.status)) {
+      const submit = node("button", "", "SUBMIT FOR REVIEW");
+      submit.type = "button";
+      submit.addEventListener("click", async () => {
+        submit.disabled = true;
+        try {
+          const { error } = await supabase.from("modpacks").update({ status: "pending" }).eq("id", pack.id);
+          if (error) throw error;
+          say("packMessage", "Modpack submitted for admin review.");
+          await loadPacks();
+        } catch (e) { say("packMessage", e.message || "Could not submit pack."); submit.disabled = false; }
+      });
+      actions.append(submit);
+    }
+    card.append(actions);
+    root.append(card);
+  }
+}
+async function loadEntries() {
+  const packId = $("entryPack").value;
+  const root = $("entryList");
+  root.replaceChildren();
+  if (!packId) { root.append(node("p", "admin-muted", "Select a pack to view its entries.")); return; }
+  const { data, error } = await supabase.from("modpack_entries").select("*")
+    .eq("modpack_id", packId).order("position", { ascending: true });
+  if (error) { root.append(node("p", "admin-muted", error.message)); return; }
+  if (!data.length) { root.append(node("p", "admin-muted", "No load-order entries yet.")); return; }
+  data.forEach((entry, index) => {
+    const card = node("article", "submission-card studio-entry");
+    card.append(node("div", "submission-status", String(entry.position).padStart(2, "0") + " · " + entry.group_name));
+    card.append(node("h3", "", entry.title));
+    card.append(node("div", "submission-meta", entry.entry_type === "official_module" ? "OFFICIAL MODULE" : "NEXUS MOD · ID " + entry.nexus_mod_id));
+    if (entry.install_note) card.append(node("p", "", "Install: " + entry.install_note));
+    if (entry.compatibility_note) card.append(node("p", "", "Compatibility: " + entry.compatibility_note));
+    const actions = node("div", "review-actions");
+    for (const [label, delta] of [["↑", -1], ["↓", 1]]) {
+      const move = node("button", "", label);
+      move.type = "button";
+      move.disabled = index + delta < 0 || index + delta >= data.length;
+      move.addEventListener("click", async () => {
+        move.disabled = true;
+        try {
+          const other = data[index + delta];
+          const temporary = data.length + 1000;
+          const a = await supabase.from("modpack_entries").update({ position: temporary }).eq("id", entry.id);
+          if (a.error) throw a.error;
+          const b = await supabase.from("modpack_entries").update({ position: entry.position }).eq("id", other.id);
+          if (b.error) throw b.error;
+          const c = await supabase.from("modpack_entries").update({ position: other.position }).eq("id", entry.id);
+          if (c.error) throw c.error;
+          await loadEntries();
+        } catch (e) { say("entryMessage", e.message || "Could not reorder entries."); move.disabled = false; }
+      });
+      actions.append(move);
+    }
+    const remove = node("button", "", "REMOVE");
+    remove.type = "button";
+    remove.addEventListener("click", async () => {
+      if (!confirm("Remove this entry from the load order?")) return;
+      remove.disabled = true;
+      const { error } = await supabase.from("modpack_entries").delete().eq("id", entry.id);
+      if (error) { say("entryMessage", error.message); remove.disabled = false; return; }
+      const { data: remaining, error: readError } = await supabase.from("modpack_entries")
+        .select("id,position").eq("modpack_id", packId).order("position");
+      if (!readError) {
+        for (let i = 0; i < remaining.length; i++) {
+          await supabase.from("modpack_entries").update({ position: 2000 + i }).eq("id", remaining[i].id);
+        }
+        for (let i = 0; i < remaining.length; i++) {
+          await supabase.from("modpack_entries").update({ position: i + 1 }).eq("id", remaining[i].id);
+        }
+      }
+      await loadEntries();
+    });
+    actions.append(remove);
+    card.append(actions);
+    root.append(card);
   });
-  if(error)throw error;
-  $("submissionForm").reset();$("sourceType").value="nexus";
-  say("submissionMessage",data==="published"
-   ?"Published directly. Your mod is now live on MOD VAULT."
-   :"Submitted. Your mod is waiting for admin review.");
-  await loadMySubmissions();
- }catch(error){say("submissionMessage",error.message||"Could not submit mod.");}
- finally{button.disabled=false;}
+}
+$("toggleAuth").addEventListener("click", () => { registerMode = !registerMode; authMode(); say("authMessage", ""); });
+$("authForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = $("authSubmit");
+  button.disabled = true;
+  try {
+    const email = $("email").value.trim(), password = $("password").value;
+    if (registerMode) {
+      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } });
+      if (error) throw error;
+      if (!data.session) { say("authMessage", "Account created. Confirm your email, then sign in."); return; }
+    } else {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    }
+    await showWorkspace();
+  } catch (e) { say("authMessage", e.message || "Sign in failed."); }
+  finally { button.disabled = false; }
 });
-$("authorRefresh").addEventListener("click",async()=>{
- try{await loadMySubmissions();say("submissionMessage","Submissions refreshed.");}
- catch(error){say("submissionMessage",error.message||"Refresh failed.");}
+$("profileForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentUser) return;
+  const { error } = await supabase.from("author_profiles").insert({
+    user_id: currentUser.id, handle: $("handle").value.trim(),
+    display_name: $("displayName").value.trim(), bio: $("bio").value.trim(), is_public: true
+  });
+  if (error) { say("profileMessage", error.message); return; }
+  await showWorkspace();
 });
-$("authorSignOut").addEventListener("click",async()=>{
- await supabase.auth.signOut();$("authForm").reset();resetToLogin("You have signed out.");
+$("packForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  if (!currentProfile) return;
+  const button = $("packForm").querySelector("button");
+  button.disabled = true;
+  say("packMessage", "Saving modpack draft...");
+  try {
+    const title = $("packTitle").value.trim();
+    const { data, error } = await supabase.from("modpacks").insert({
+      creator_profile_id: currentProfile.id,
+      title,
+      slug: slugify(title) + "-" + Math.random().toString(36).slice(2, 7),
+      game_title: $("gameTitle").value.trim(),
+      game_domain: $("gameDomain").value.trim() || null,
+      game_version: $("gameVersion").value.trim(),
+      dlc: $("dlc").value.split(",").map(x => x.trim()).filter(Boolean),
+      summary: $("packSummary").value.trim(),
+      description: $("packDescription").value.trim(),
+      compatibility_notes: $("compatibility").value.trim(),
+      installation_guide: $("installation").value.trim(),
+      troubleshooting: $("troubleshooting").value.trim(),
+      status: "draft"
+    }).select().single();
+    if (error) throw error;
+    $("packForm").reset();
+    $("gameTitle").value = "Mount & Blade II: Bannerlord";
+    $("entryPack").value = data.id;
+    say("packMessage", "Draft saved. You can now add mods to its load order.");
+    await loadPacks();
+    $("entryPack").value = data.id;
+    await loadEntries();
+  } catch (e) { say("packMessage", e.message || "Could not save draft."); }
+  finally { button.disabled = false; }
 });
-supabase.auth.onAuthStateChange((event,session)=>{
- if(event==="SIGNED_OUT"||!session)resetToLogin();
+$("entryPack").addEventListener("change", loadEntries);
+$("entryForm").addEventListener("submit", async event => {
+  event.preventDefault();
+  const packId = $("entryPack").value;
+  if (!packId) { say("entryMessage", "Create or select a pack first."); return; }
+  const button = $("entryForm").querySelector("button");
+  button.disabled = true;
+  try {
+    const rawUrl = $("entryUrl").value.trim();
+    let parsed = null;
+    if (rawUrl) parsed = parseNexusUrl(rawUrl);
+    const { data: existing, error: readError } = await supabase.from("modpack_entries")
+      .select("position").eq("modpack_id", packId).order("position", { ascending: false }).limit(1);
+    if (readError) throw readError;
+    const position = (existing?.[0]?.position || 0) + 1;
+    const { error } = await supabase.from("modpack_entries").insert({
+      modpack_id: packId,
+      position,
+      entry_type: parsed ? "nexus_mod" : "official_module",
+      title: $("entryTitle").value.trim(),
+      nexus_game_domain: parsed?.domain || null,
+      nexus_mod_id: parsed?.id || null,
+      source_url: parsed?.url || null,
+      group_name: $("entryGroup").value.trim() || "General",
+      install_note: $("entryInstall").value.trim(),
+      compatibility_note: $("entryCompatibility").value.trim(),
+      optional: $("entryOptional").checked
+    });
+    if (error) throw error;
+    $("entryForm").reset();
+    $("entryGroup").value = "General";
+    say("entryMessage", "Added to the load order. Use the arrows to reorder it.");
+    await loadEntries();
+  } catch (e) { say("entryMessage", e.message || "Could not add entry."); }
+  finally { button.disabled = false; }
 });
-try{await showWorkspace();}catch(error){resetToLogin(error.message||"Could not load your account.");}
-setInterval(async()=>{
- if(!adminAccount||!currentUser)return;
- try{
-  const {data,error}=await supabase.rpc("is_mod_vault_admin_unlocked");
-  adminUnlocked=!error&&data===true;
-  updateSourceOptions();
- }catch{adminUnlocked=false;updateSourceOptions();}
-},30000);
-setAuthMode();
+$("refreshPacks").addEventListener("click", () => loadPacks().catch(e => say("packMessage", e.message)));
+$("refreshEntries").addEventListener("click", () => loadEntries().catch(e => say("entryMessage", e.message)));
+$("signOut").addEventListener("click", async () => { await supabase.auth.signOut(); $("authForm").reset(); showLogin("Signed out."); });
+supabase.auth.onAuthStateChange((event, session) => { if (event === "SIGNED_OUT" || !session) showLogin(); });
+try { await showWorkspace(); } catch (e) { showLogin(e.message || "Could not load your workspace."); }
+authMode();
