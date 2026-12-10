@@ -28,7 +28,7 @@ revoke all on public.admin_security_settings,public.admin_security_attempts,publ
 
 -- CHANGE THE TEXT BELOW to your own separate admin password before execution.
 insert into public.admin_security_settings(id,password_hash)
-values(true,crypt('REPLACE_WITH_YOUR_OWN_LONG_UNIQUE_ADMIN_PASSWORD',gen_salt('bf',12)))
+values(true,extensions.crypt('REPLACE_WITH_YOUR_OWN_LONG_UNIQUE_ADMIN_PASSWORD',extensions.gen_salt('bf',12)))
 on conflict(id) do update set password_hash=excluded.password_hash,updated_at=now();
 
 create or replace function public.is_mod_vault_admin_unlocked()
@@ -53,7 +53,7 @@ begin
  if v_locked is not null and v_locked>now() then return false; end if;
  select password_hash into v_hash from public.admin_security_settings where id=true;
  if v_hash is null then raise exception 'Admin security password is not configured'; end if;
- if p_password is not null and crypt(p_password,v_hash)=v_hash then
+ if p_password is not null and extensions.crypt(p_password,v_hash)=v_hash then
    insert into public.admin_security_sessions(user_id,unlocked_until,updated_at)
    values(v_user,now()+interval '30 minutes',now())
    on conflict(user_id) do update set unlocked_until=excluded.unlocked_until,updated_at=now();
@@ -75,10 +75,16 @@ revoke all on function public.unlock_mod_vault_admin(text) from public;
 grant execute on function public.unlock_mod_vault_admin(text) to authenticated;
 
 -- Require the second password unlock for all sensitive admin table access.
+drop policy if exists mods_public_read on public.mods;
+create policy mods_public_read on public.mods for select to anon,authenticated
+using (published=true or (select public.is_mod_vault_admin_unlocked()));
 drop policy if exists mods_admin_manage on public.mods;
 create policy mods_admin_manage on public.mods for all to authenticated
 using ((select public.is_mod_vault_admin_unlocked()))
 with check ((select public.is_mod_vault_admin_unlocked()));
+drop policy if exists collections_public_read on public.collections;
+create policy collections_public_read on public.collections for select to anon,authenticated
+using (published=true or (select public.is_mod_vault_admin_unlocked()));
 drop policy if exists collections_admin_manage on public.collections;
 create policy collections_admin_manage on public.collections for all to authenticated
 using ((select public.is_mod_vault_admin_unlocked()))
@@ -89,6 +95,9 @@ using ((select public.is_mod_vault_admin_unlocked()))
 with check ((select public.is_mod_vault_admin_unlocked()));
 drop policy if exists author_nexus_accounts_admin_read on public.author_nexus_accounts;
 create policy author_nexus_accounts_admin_read on public.author_nexus_accounts for select to authenticated
+using ((select public.is_mod_vault_admin_unlocked()));
+drop policy if exists admin_users_admin_read on public.admin_users;
+create policy admin_users_admin_read on public.admin_users for select to authenticated
 using ((select public.is_mod_vault_admin_unlocked()));
 drop policy if exists admin_audit_log_admin_read on public.admin_audit_log;
 create policy admin_audit_log_admin_read on public.admin_audit_log for select to authenticated
