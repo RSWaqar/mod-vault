@@ -130,6 +130,12 @@ function renderCollection() {
     curatorLink.href = "profile.html?handle=" + encodeURIComponent(curatorHandle);
     curatorLink.textContent = "@" + curatorHandle;
     curator.append(curatorLink);
+    if (curatorIsAdmin) {
+      const adminBadge = document.createElement("span");
+      adminBadge.className = "admin-role-tag admin-role-tag-premium";
+      adminBadge.textContent = "✦ ADMIN";
+      curator.append(adminBadge);
+    }
     body.append(curator);
 
     if (entry.source_url) {
