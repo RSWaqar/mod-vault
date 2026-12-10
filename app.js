@@ -1,13 +1,6 @@
 import { supabase } from "./supabase-client.js";
 
-// Verify that the public author directory is reachable. This query exposes
-// profile directory fields only and is protected by the database RLS policies.
-supabase.from("author_directory").select("id").limit(1).then(({ error }) => {
-  if (error) console.error("MOD VAULT Supabase connection check failed:", error.message);
-  else console.info("MOD VAULT Supabase connection ready.");
-});
-
-// Show the admin entry only after Supabase confirms this signed-in user is allow-listed.
+// Admin navigation is shown only to an authenticated, allow-listed admin.
 const adminNav = document.getElementById("adminNav");
 supabase.auth.getUser().then(async ({ data: { user } }) => {
   if (!user || !adminNav) return;
@@ -16,67 +9,245 @@ supabase.auth.getUser().then(async ({ data: { user } }) => {
 });
 supabase.auth.onAuthStateChange((_event, session) => {
   if (!session && adminNav) adminNav.hidden = true;
-  if (session && adminNav) supabase.rpc("is_mod_vault_admin").then(({data,error}) => { adminNav.hidden = !!error || !data; });
+  if (session && adminNav) {
+    supabase.rpc("is_mod_vault_admin").then(({ data, error }) => {
+      adminNav.hidden = !!error || !data;
+    });
+  }
 });
 
-const mods = [{"order": 1, "name": "Bannerlord.Harmony", "group": "Core Frameworks", "description": "Core runtime code-injection library. Required at the absolute top of the load order.", "install": "Latest v1.4.x compatible build.", "nexusId": 2006, "author": "@RSWaqar"}, {"order": 2, "name": "Bannerlord.ButterLib", "group": "Core Frameworks", "description": "Shared utility library for save-game data handling, UI hooks and crash diagnostics.", "install": "Latest v1.4.x compatible build.", "nexusId": 2018, "author": "@RSWaqar"}, {"order": 3, "name": "Bannerlord.UIExtenderEx", "group": "Core Frameworks", "description": "Allows diplomacy and management mods to inject buttons and tabs into vanilla menus cleanly.", "install": "Latest v1.4.x compatible build.", "nexusId": 2102, "author": "@RSWaqar"}, {"order": 4, "name": "Mod Configuration Menu (MCM v5)", "group": "Core Frameworks", "description": "Adds Mod Options under Escape → Options so you can tune gore, ragdolls and diplomacy rules in-game.", "install": "Latest v1.4.x compatible build.", "nexusId": 612, "author": "@RSWaqar"}, {"order": 5, "name": "Better Exception Window", "group": "Core Frameworks", "description": "Replaces silent desktop crashes with a readable diagnostic window naming the exact mod responsible.", "install": "Use a v1.4.x compatible build.", "nexusId": 404, "author": "@RSWaqar"}, {"order": 6, "name": "Bannerlord Software Extender (BLSE)", "group": "Core Frameworks", "description": "Essential for non-Steam/repack builds. Extract into bin\\Win64_Shipping_Client\\ and launch through Bannerlord.BLSE.LauncherEx.exe.", "install": "Extract directly into the specified game folder.", "nexusId": 1, "author": "@RSWaqar"}, {"order": 13, "name": "DismembermentPlus (v2.0.8.8)", "group": "Gore, Ragdoll Physics & Gear", "description": "Enables head, arm, hand, leg and foot severing on lethal cut blows, with slow-motion triggers and AI dismemberment.", "install": "Install the main v1.4.8 archive. Leave out other dismemberment or execution mods.", "nexusId": 2190, "author": "@RSWaqar"}, {"order": 14, "name": "Realistic Blood (v1.1.8)", "group": "Gore, Ragdoll Physics & Gear", "description": "Dynamically scales blood splatters and arterial sprays based on weapon type and armor material.", "install": "Install the main v1.1.8 file.", "nexusId": 8328, "author": "@RSWaqar"}, {"order": 15, "name": "BloodMod - More Blood and Gore", "group": "Gore, Ragdoll Physics & Gear", "description": "Pairs with Realistic Blood to make ground blood pools persist throughout long sieges instead of fading away.", "install": "Install the main archive.", "nexusId": 1591, "author": "@RSWaqar"}, {"order": 16, "name": "Delirium Body Physics", "group": "Gore, Ragdoll Physics & Gear", "description": "Restores Euphoria death weight, 3D wall and parapet collisions, ship deck physics and weapon-in-hand retention on death.", "install": "Install the main v1.4.x release. Unofficial Euphoria Ragdoll.", "nexusId": 14802, "author": "@RSWaqar"}, {"order": 17, "name": "Stagger And Ragdoll", "group": "Gore, Ragdoll Physics & Gear", "description": "Handles live hit flinches, 22-zone wounds and knockdowns.", "install": "Must load below Delirium Body Physics. In Mod Options, disable Death Ragdoll overrides so Delirium handles fatal falls.", "nexusId": 14998, "author": "@RSWaqar"}, {"order": 18, "name": "Open Source Armory (OSA v2.0.1)", "group": "Gore, Ragdoll Physics & Gear", "description": "Adds 1,500+ lore-friendly helmets, body armors, capes and pauldrons across Calradian cultures.", "install": "Install the main v1.4.x file only. Leave out the OSA RBM patch.", "nexusId": 2829, "author": "@RSWaqar"}, {"order": 19, "name": "Open Source Weaponry (OSW v2.0.1)", "group": "Gore, Ragdoll Physics & Gear", "description": "Adds historically inspired swords, polearms, axes, bows and shields.", "install": "Install the main v1.4.x file only. Leave out the OSW RBM patch.", "nexusId": 2829, "author": "@RSWaqar"}, {"order": 20, "name": "Open Source Saddlery (OSS v2.0.1)", "group": "Gore, Ragdoll Physics & Gear", "description": "Adds 80+ custom horse saddles, heavy cataphract barding and camel armors.", "install": "Install the main v1.4.x file only. Leave out the OSS RBM patch.", "nexusId": 2829, "author": "@RSWaqar"}, {"order": 21, "name": "Swadian Armoury", "group": "Armor, Clothing & Mounts", "description": "Adds late-medieval gothic plate armor, sallets and visored helmets.", "install": "Leave out any separate RBM patch.", "nexusId": 2349, "author": "@RSWaqar"}, {"order": 22, "name": "Bahamut's Armory", "group": "Armor, Clothing & Mounts", "description": "Adds ornate dark-fantasy knight plate sets, pauldrons and closed helms.", "install": "Leave out any separate RBM patch.", "nexusId": 4512, "author": "@RSWaqar"}, {"order": 23, "name": "Vaegir Armoury", "group": "Armor, Clothing & Mounts", "description": "Adds Slavic/Rus lamellar armor, fur-lined coats and gilded war masks.", "install": "", "nexusId": 2698, "author": "@RSWaqar"}, {"order": 24, "name": "TAOM Mounts (Fantasy Mounts)", "group": "Armor, Clothing & Mounts", "description": "Adds rideable War Elephants, War Rams and Wargs to regional horse merchants.", "install": "", "nexusId": 15290, "author": "@RSWaqar"}, {"order": 25, "name": "More Civilian Clothes", "group": "Armor, Clothing & Mounts", "description": "Expands town and castle civilian wardrobes with noble dresses, tunics and cloaks.", "install": "", "nexusId": 3695, "author": "@RSWaqar"}, {"order": 26, "name": "V's Royal Armory", "group": "Armor, Clothing & Mounts", "description": "Adds crowns, circlets, royal garments and ceremonial outfits.", "install": "", "nexusId": 3185, "author": "@RSWaqar"}, {"order": 27, "name": "Shoulder Capes & Cloaks Expanded", "group": "Armor, Clothing & Mounts", "description": "Adds physics-draped fur pelts, mantles and knight capes to armor shoulder slots.", "install": "", "nexusId": 3505, "author": "@RSWaqar"}, {"order": 28, "name": "GT_CarbonBody", "group": "Character Customization", "description": "Female body mesh framework.", "install": "Install the main female body mesh framework. Leave out competing body mesh frameworks.", "nexusId": 4193, "author": "@RSWaqar"}, {"order": 29, "name": "Detailed Character Creation (DCC)", "group": "Character Customization", "description": "Unlocks full body-weight, muscle definition, height, age and facial morph sliders for you and all NPCs.", "install": "", "nexusId": 118, "author": "@RSWaqar"}, {"order": 30, "name": "Character Reload", "group": "Character Customization", "description": "Lets you edit any lord, lady or companion's appearance, hair, body sliders and traits mid-campaign.", "install": "", "nexusId": 3700, "author": "@RSWaqar"}, {"order": 31, "name": "Hairstyles DLX", "group": "Character Customization", "description": "Adds dozens of high-poly female and male hairstyles, braids and updos.", "install": "", "nexusId": 3787, "author": "@RSWaqar"}, {"order": 32, "name": "Dro's Lighting Improvements", "group": "Graphics & Battlefield Atmosphere", "description": "Fixes washed-out vanilla lighting and improves sunlight and shadow contrast with zero FPS loss, according to the pack guide.", "install": "Leave out optional ReShade presets.", "nexusId": 6, "author": "@RSWaqar"}, {"order": 33, "name": "Perfect Fire Arrows", "group": "Graphics & Battlefield Atmosphere", "description": "Adds dynamic point-lighting and ember trails to flaming arrows during night battles and sieges.", "install": "", "nexusId": 1778, "author": "@RSWaqar"}, {"order": 34, "name": "Raise Your Banner", "group": "Graphics & Battlefield Atmosphere", "description": "Gives standard-bearers physical, wind-reactive faction flags inside vanilla formations.", "install": "", "nexusId": 3253, "author": "@RSWaqar"}, {"order": 35, "name": "Raise Your Torch", "group": "Graphics & Battlefield Atmosphere", "description": "Troops carry lit torches during night battles and sieges, casting dynamic light across armor.", "install": "", "nexusId": 3289, "author": "@RSWaqar"}, {"order": 36, "name": "Diplomacy", "group": "Diplomacy, Politics & Kingdom Overhauls", "description": "Adds alliances, non-aggression pacts, war exhaustion and messenger pigeons.", "install": "MCM rule: Set Non-Aggression Pact Duration to 0 so AI treaties do not block Bellum Civile's scripted civil wars.", "nexusId": 832, "author": "@RSWaqar"}, {"order": 37, "name": "Separatism", "group": "Diplomacy, Politics & Kingdom Overhauls", "description": "Causes unhappy vassals and rebel clans to splinter off into new independent kingdoms.", "install": "MCM rule: Set Chaos Start to OFF so the map starts normally instead of shattering every town on Day 1.", "nexusId": 968, "author": "@RSWaqar"}, {"order": 38, "name": "Bellum Civile", "group": "Diplomacy, Politics & Kingdom Overhauls", "description": "Adds Loyalist, Separatist and Pretender factions, coup plots and structured civil wars over succession or unpopular laws.", "install": "", "nexusId": 11066, "author": "@RSWaqar"}, {"order": 39, "name": "Fourberie (Cunning)", "group": "Diplomacy, Politics & Kingdom Overhauls", "description": "Adds covert political and underworld gameplay, including assassinations, prison breaks, sabotage and smuggling networks.", "install": "", "nexusId": 2969, "author": "@RSWaqar"}, {"order": 40, "name": "Improved Garrisons", "group": "Diplomacy, Politics & Kingdom Overhauls", "description": "Manage towns and castles remotely, automate garrison recruitment templates and dispatch AI guard patrols.", "install": "", "nexusId": 688, "author": "@RSWaqar"}, {"order": 41, "name": "Marry Anyone", "group": "Diplomacy, Politics & Kingdom Overhauls", "description": "Removes marriage restrictions so you can marry faction rulers, clan leaders and companions, or have multiple spouses for dynastic alliances.", "install": "", "nexusId": 1483, "author": "@RSWaqar"}, {"order": 42, "name": "Better Time", "group": "Diplomacy, Politics & Kingdom Overhauls", "description": "Adds 4x and 8x fast-forward buttons on the campaign map so political cycles, wars and treaties play out smoothly.", "install": "", "nexusId": 2849, "author": "@RSWaqar"}];
-const views = ["homeView","gameView","packView"].map(id=>document.getElementById(id));
-function show(id){views.forEach(v=>v.classList.toggle("hidden",v.id!==id));window.scrollTo({top:0,behavior:"smooth"});}
-document.getElementById("openGame").addEventListener("click",()=>show("gameView"));
-document.getElementById("openPack").addEventListener("click",()=>show("packView"));
-document.getElementById("openPack").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();show("packView");}});
-document.querySelectorAll("[data-home]").forEach(x=>x.addEventListener("click",e=>{e.preventDefault();show("homeView");}));
-document.querySelector("[data-back-home]").addEventListener("click",()=>show("homeView"));
-document.querySelector("[data-back-game]").addEventListener("click",()=>show("gameView"));
-document.getElementById("homeBtn").addEventListener("click",()=>show("homeView"));
-const groupFilter=document.getElementById("groupFilter");
-[...new Set(mods.map(m=>m.group))].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g;groupFilter.appendChild(o);});
-const list=document.getElementById("modList"), search=document.getElementById("search"), sort=document.getElementById("sort");
-let curatorIsAdmin=false,curatorProfileHandle="RSWaqar";
-function render(){
- let items=mods.filter(m=>(!groupFilter.value||m.group===groupFilter.value)&&(`${m.name} ${m.description} ${m.group} ${m.order}`.toLowerCase().includes(search.value.toLowerCase())));
- if(sort.value==="az")items.sort((a,b)=>a.name.localeCompare(b.name));else items.sort((a,b)=>a.order-b.order);
- list.innerHTML="";
- if(!items.length){list.innerHTML='<p class="muted">No mods match your search.</p>';return;}
- items.forEach(m=>{
-  const el=document.createElement("article");el.className="mod-card";
-  const order=document.createElement("div");order.className="order";order.textContent=String(m.order).padStart(2,"0");
-  const body=document.createElement("div");
-  const cat=document.createElement("div");cat.className="category";cat.textContent=m.group;
-  const h=document.createElement("h3");h.textContent=m.name;
-  const desc=document.createElement("p");desc.textContent=m.description;
-  body.append(cat,h);
-  const author=document.createElement("p");author.className="mod-author";author.append(document.createTextNode("A personal mod by "));const authorLink=document.createElement("a");authorLink.href="profile.html?handle="+encodeURIComponent(curatorProfileHandle);authorLink.textContent=curatorProfileHandle;author.append(authorLink);if(curatorIsAdmin){const badge=document.createElement("span");badge.className="admin-role-tag";badge.textContent="ADMIN";author.append(badge);}body.append(author,desc);
-  if(m.install){const note=document.createElement("p");note.className="install";note.textContent="Setup note: "+m.install;body.append(note);}
-  const link=document.createElement("a");link.className="nexus";link.href=`https://www.nexusmods.com/mountandblade2bannerlord/mods/${m.nexusId}`;link.target="_blank";link.rel="noopener noreferrer";link.textContent=`Nexus Mods #${m.nexusId}`;
-  el.append(order,body,link);list.append(el);
- });
+const views = ["homeView", "gameView", "packView"].map(id => document.getElementById(id));
+function show(id) {
+  views.forEach(view => view.classList.toggle("hidden", view.id !== id));
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
-search.addEventListener("input",render);groupFilter.addEventListener("change",render);sort.addEventListener("change",render);render();
-supabase.from("author_directory").select("handle,is_admin,created_at").eq("is_admin",true).order("created_at",{ascending:true}).limit(1).then(({data,error})=>{
- if(!error&&data&&data.length){curatorProfileHandle=data[0].handle;curatorIsAdmin=true;render();}
+document.getElementById("openGame")?.addEventListener("click", () => show("gameView"));
+document.getElementById("openPack")?.addEventListener("click", () => show("packView"));
+document.getElementById("openPack")?.addEventListener("keydown", event => {
+  if (event.key === "Enter" || event.key === " ") {
+    event.preventDefault();
+    show("packView");
+  }
 });
-async function loadPublishedMods(){
- const root=document.getElementById("publishedMods");if(!root)return;
- const {data,error}=await supabase.from("mods")
-  .select("id,title,game,category,description,nexus_url,source_type,author_handle,author_profile_id,author_profiles(handle,display_name,is_admin)")
-  .eq("published",true).order("created_at",{ascending:false}).limit(24);
- root.replaceChildren();
- if(error){const p=document.createElement("p");p.className="admin-muted";p.textContent="Published mods could not be loaded: "+error.message;root.append(p);return;}
- if(!data.length){const p=document.createElement("p");p.className="admin-muted";p.textContent="No community or admin-published mods yet.";root.append(p);return;}
- for(const mod of data){
-  const card=document.createElement("article");card.className="published-mod-card";
-  const title=document.createElement("h3");title.textContent=mod.title;
-  const author=document.createElement("p");author.className="published-mod-author";
-  const profile=mod.author_profiles;
-  if(profile){
-   const link=document.createElement("a");link.href="profile.html?handle="+encodeURIComponent(profile.handle);link.textContent=profile.display_name+" (@"+profile.handle+")";author.append(link);
-   if(profile.is_admin){const badge=document.createElement("span");badge.className="admin-role-tag";badge.textContent="ADMIN";author.append(badge);}
-  }else author.textContent=mod.author_handle||"MOD VAULT AUTHOR";
-  const meta=document.createElement("p");meta.className="published-mod-meta";meta.textContent=mod.game+" · "+mod.category;
-  const desc=document.createElement("p");desc.textContent=mod.description;
-  const link=document.createElement("a");link.className="published-mod-link";link.href=mod.nexus_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=mod.source_type==="google_drive"?"OPEN GOOGLE DRIVE ↗":"OPEN NEXUS MOD PAGE ↗";
-  card.append(title,author,meta,desc,link);root.append(card);
- }
+document.querySelectorAll("[data-home]").forEach(element => {
+  element.addEventListener("click", event => {
+    event.preventDefault();
+    show("homeView");
+  });
+});
+document.querySelector("[data-back-home]")?.addEventListener("click", () => show("homeView"));
+document.querySelector("[data-back-game]")?.addEventListener("click", () => show("gameView"));
+document.getElementById("homeBtn")?.addEventListener("click", () => show("homeView"));
+
+const list = document.getElementById("modList");
+const search = document.getElementById("search");
+const groupFilter = document.getElementById("groupFilter");
+const sort = document.getElementById("sort");
+let collectionEntries = [];
+let curatorHandle = "RSWaqar";
+
+function addText(parent, tag, className, value) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  element.textContent = value;
+  parent.append(element);
+  return element;
+}
+
+function renderCollection() {
+  if (!list) return;
+  const query = (search?.value || "").trim().toLowerCase();
+  let items = collectionEntries.filter(entry => {
+    const matchesGroup = !groupFilter?.value || entry.group_name === groupFilter.value;
+    const searchable = [entry.title, entry.curator_description, entry.group_name,
+      entry.original_author, entry.nexus_summary, entry.position].join(" ").toLowerCase();
+    return matchesGroup && searchable.includes(query);
+  });
+  if (sort?.value === "az") items.sort((a, b) => a.title.localeCompare(b.title));
+  else items.sort((a, b) => a.position - b.position);
+
+  list.replaceChildren();
+  if (!items.length) {
+    addText(list, "p", "muted", "No entries match your search.");
+    return;
+  }
+
+  for (const entry of items) {
+    const card = document.createElement("article");
+    card.className = "mod-card";
+    addText(card, "div", "order", String(entry.position).padStart(2, "0"));
+    const body = document.createElement("div");
+    addText(body, "div", "category", entry.group_name);
+    addText(body, "h3", "", entry.title);
+
+    const credit = document.createElement("p");
+    credit.className = "mod-author";
+    if (entry.entry_type === "official") {
+      credit.textContent = "Official module by TaleWorlds";
+    } else if (entry.original_author) {
+      credit.append(document.createTextNode("Original creator: "));
+      if (entry.original_author_url) {
+        const creator = document.createElement("a");
+        creator.href = entry.original_author_url;
+        creator.target = "_blank";
+        creator.rel = "noopener noreferrer";
+        creator.textContent = entry.original_author;
+        credit.append(creator);
+      } else {
+        credit.append(document.createTextNode(entry.original_author));
+      }
+      if (entry.metadata_status === "verified") {
+        const verified = document.createElement("span");
+        verified.className = "metadata-verified";
+        verified.textContent = "VERIFIED";
+        credit.append(verified);
+      }
+    } else {
+      credit.textContent = entry.metadata_status === "error"
+        ? "Original creator: Verification unavailable"
+        : "Original creator: Verification pending";
+    }
+    body.append(credit);
+
+    addText(body, "p", "", entry.curator_description || "");
+    if (entry.nexus_version) addText(body, "p", "entry-version", "Listed version: " + entry.nexus_version);
+    if (entry.install_note) addText(body, "p", "install", "Setup note: " + entry.install_note);
+
+    const fullDescription = entry.nexus_description || entry.nexus_summary;
+    if (fullDescription) {
+      const details = document.createElement("details");
+      details.className = "mod-full-description";
+      addText(details, "summary", "", "VIEW FULL MOD DESCRIPTION");
+      addText(details, "p", "", fullDescription);
+      body.append(details);
+    }
+
+    const curator = document.createElement("p");
+    curator.className = "collection-curator-credit";
+    curator.append(document.createTextNode("Included in RSW REBUILT, curated by "));
+    const curatorLink = document.createElement("a");
+    curatorLink.href = "profile.html?handle=" + encodeURIComponent(curatorHandle);
+    curatorLink.textContent = "@" + curatorHandle;
+    curator.append(curatorLink);
+    body.append(curator);
+
+    if (entry.source_url) {
+      const link = document.createElement("a");
+      link.className = "nexus";
+      link.href = entry.source_url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = entry.source_type === "google_drive"
+        ? "OPEN GOOGLE DRIVE"
+        : "OPEN NEXUS MODS";
+      card.append(document.createElement("div"), body, link);
+      card.children[0].className = "order";
+      card.children[0].textContent = String(entry.position).padStart(2, "0");
+    } else {
+      card.append(document.createElement("div"), body);
+      card.children[0].className = "order";
+      card.children[0].textContent = String(entry.position).padStart(2, "0");
+    }
+    list.append(card);
+  }
+}
+
+async function loadCollection() {
+  if (!list) return;
+  const { data: collection, error: collectionError } = await supabase
+    .from("collections")
+    .select("id,name,subtitle,game_version,dlc,curator_handle,count")
+    .eq("slug", "rsw-rebuilt")
+    .eq("published", true)
+    .maybeSingle();
+
+  if (collectionError || !collection) {
+    list.replaceChildren();
+    addText(list, "p", "muted", "The collection could not be loaded. Please refresh later.");
+    console.error("MOD VAULT collection load failed:", collectionError?.message || "Collection not found");
+    return;
+  }
+
+  curatorHandle = (collection.curator_handle || "@RSWaqar").replace(/^@/, "");
+  const { data, error } = await supabase
+    .from("collection_entries")
+    .select("*")
+    .eq("collection_id", collection.id)
+    .order("position", { ascending: true });
+
+  if (error) {
+    list.replaceChildren();
+    addText(list, "p", "muted", "The collection entries could not be loaded. Please refresh later.");
+    console.error("MOD VAULT entries load failed:", error.message);
+    return;
+  }
+
+  collectionEntries = data || [];
+  const modCount = collectionEntries.filter(entry => entry.entry_type === "mod").length;
+  const officialCount = collectionEntries.filter(entry => entry.entry_type === "official").length;
+  const countLabel = document.querySelector(".mods-heading .section-count");
+  if (countLabel) countLabel.textContent = modCount + " MODS";
+  const bannerCount = document.querySelector(".pack-banner-copy .banner-tags span:last-child");
+  if (bannerCount) bannerCount.textContent = modCount + " HANDPICKED MODS";
+  const stats = document.querySelectorAll(".overview-stats b");
+  if (stats.length >= 3) {
+    stats[0].textContent = String(modCount);
+    stats[1].textContent = String(officialCount).padStart(2, "0");
+    stats[2].textContent = String(collectionEntries.length);
+  }
+  if (groupFilter) {
+    const groups = [...new Set(collectionEntries.map(entry => entry.group_name))];
+    groupFilter.replaceChildren(new Option("ALL CATEGORIES", ""));
+    groups.forEach(group => groupFilter.add(new Option(group, group)));
+  }
+  renderCollection();
+}
+
+search?.addEventListener("input", renderCollection);
+groupFilter?.addEventListener("change", renderCollection);
+sort?.addEventListener("change", renderCollection);
+loadCollection();
+
+async function loadPublishedMods() {
+  const root = document.getElementById("publishedMods");
+  if (!root) return;
+  const { data, error } = await supabase.from("mods")
+    .select("id,title,game,category,description,nexus_url,source_type,author_handle,author_profile_id,author_profiles(handle,display_name,is_admin)")
+    .eq("published", true).order("created_at", { ascending: false }).limit(24);
+  root.replaceChildren();
+  if (error) {
+    addText(root, "p", "admin-muted", "Published mods could not be loaded: " + error.message);
+    return;
+  }
+  if (!data.length) {
+    addText(root, "p", "admin-muted", "No community or admin-published mods yet.");
+    return;
+  }
+  for (const mod of data) {
+    const card = document.createElement("article");
+    card.className = "published-mod-card";
+    addText(card, "h3", "", mod.title);
+    const author = document.createElement("p");
+    author.className = "published-mod-author";
+    const profile = mod.author_profiles;
+    if (profile) {
+      const link = document.createElement("a");
+      link.href = "profile.html?handle=" + encodeURIComponent(profile.handle);
+      link.textContent = profile.display_name + " (@" + profile.handle + ")";
+      author.append(link);
+      if (profile.is_admin) addText(author, "span", "admin-role-tag", "ADMIN");
+    } else author.textContent = mod.author_handle || "MOD VAULT AUTHOR";
+    card.append(author);
+    addText(card, "p", "published-mod-meta", mod.game + " · " + mod.category);
+    addText(card, "p", "", mod.description);
+    const source = document.createElement("a");
+    source.className = "published-mod-link";
+    source.href = mod.nexus_url;
+    source.target = "_blank";
+    source.rel = "noopener noreferrer";
+    source.textContent = mod.source_type === "google_drive" ? "OPEN GOOGLE DRIVE ↗" : "OPEN NEXUS MOD PAGE ↗";
+    card.append(source);
+    root.append(card);
+  }
 }
 loadPublishedMods();
