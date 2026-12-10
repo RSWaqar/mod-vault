@@ -1,29 +1,74 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111214"><title>MOD VAULT | Author Account</title><link rel="stylesheet" href="styles.css?v=author-admin-publish-1"><link rel="stylesheet" href="admin.css?v=admin-3"><link rel="stylesheet" href="author.css?v=author-admin-1"></head>
-<body class="admin-body"><header class="topbar admin-topbar"><a class="brand" href="./"><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>AUTHOR PORTAL</small></span></a><a class="admin-back" href="account.html">CHANGE PORTAL ↗</a></header>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111214">
+<title>MOD VAULT | Modpack Studio</title>
+<link rel="stylesheet" href="styles.css?v=modpack-overhaul-1">
+<link rel="stylesheet" href="admin.css?v=modpack-studio-1">
+<link rel="stylesheet" href="author.css?v=modpack-studio-1">
+</head>
+<body class="admin-body">
+<header class="topbar admin-topbar">
+<a class="brand" href="./"><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>MODPACK STUDIO</small></span></a>
+<a class="admin-back" href="account.html">ACCOUNT ↗</a>
+</header>
 <main class="admin-shell author-shell">
-<section id="authPanel" class="admin-panel login-panel"><p class="section-kicker">JOIN THE COMMUNITY</p><h1 id="authTitle">AUTHOR SIGN IN</h1><p class="admin-muted">Sign in or register. If you already have admin access, use that same account to connect your author profile. You do not need a second account.</p>
-<form id="authForm"><label for="email">EMAIL</label><input id="email" type="email" autocomplete="email" required placeholder="Your email address"><label for="password">PASSWORD</label><input id="password" type="password" minlength="8" autocomplete="current-password" required placeholder="At least 8 characters"><button class="red-button admin-submit" id="authSubmit" type="submit">SIGN IN</button><p id="authMessage" class="admin-message" role="status"></p></form>
-<button id="toggleAuth" class="text-switch" type="button">Need an account? Register as an author</button></section>
-<section id="authorArea" class="hidden">
-<div class="admin-heading"><div><p class="section-kicker">AUTHOR WORKSPACE</p><h1 id="welcomeTitle">YOUR ACCOUNT</h1><p class="admin-muted">Your public author profile and published mod history.</p></div><button id="authorSignOut" class="admin-quiet">SIGN OUT</button></div>
-<section id="profileSetup" class="admin-panel hidden"><h2>CREATE YOUR AUTHOR PROFILE</h2><p class="admin-muted">Your existing admin account will be linked automatically. Its ADMIN status comes from the private database allowlist.</p><form id="profileForm" class="author-form"><label for="handle">PUBLIC HANDLE</label><input id="handle" value="RSWaqar" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="e.g. RSWaqar"><small>3 to 24 letters, numbers or underscores. No @ symbol.</small><label for="displayName">DISPLAY NAME</label><input id="displayName" required maxlength="60" placeholder="Your public name"><label for="bio">BIO</label><textarea id="bio" maxlength="500" placeholder="Tell visitors about your modding work."></textarea><button class="red-button" type="submit">SAVE AUTHOR PROFILE</button><p id="profileMessage" class="admin-message"></p></form></section>
+<section id="authPanel" class="admin-panel login-panel">
+<p class="section-kicker">MOD VAULT CREATOR ACCESS</p><h1 id="authTitle">SIGN IN</h1>
+<p class="admin-muted">Sign in to create and manage complete game modpacks. Your existing account and admin access remain unchanged.</p>
+<form id="authForm">
+<label for="email">EMAIL</label><input id="email" type="email" autocomplete="email" required placeholder="Your email address">
+<label for="password">PASSWORD</label><input id="password" type="password" minlength="8" autocomplete="current-password" required placeholder="Your password">
+<button class="red-button admin-submit" id="authSubmit" type="submit">SIGN IN</button><p id="authMessage" class="admin-message" role="status"></p>
+</form><button id="toggleAuth" class="text-switch" type="button">Need an account? Register</button>
+</section>
+<section id="creatorArea" class="hidden">
+<div class="admin-heading"><div><p class="section-kicker">MOD VAULT / CREATOR WORKSPACE</p><h1 id="welcomeTitle">MODPACK STUDIO</h1><p class="admin-muted">Build complete load orders for a specific game version.</p></div><button id="signOut" class="admin-quiet" type="button">SIGN OUT</button></div>
+<section id="profileSetup" class="admin-panel hidden"><h2>CREATE YOUR CREATOR PROFILE</h2><p class="admin-muted">Your existing admin account will be recognised automatically.</p>
+<form id="profileForm" class="author-form">
+<label for="handle">PUBLIC HANDLE</label><input id="handle" value="RSWaqar" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}">
+<label for="displayName">DISPLAY NAME</label><input id="displayName" required maxlength="60" placeholder="Your display name">
+<label for="bio">BIO</label><textarea id="bio" maxlength="500" placeholder="Tell visitors about your modpack work."></textarea>
+<button class="red-button" type="submit">SAVE CREATOR PROFILE</button><p id="profileMessage" class="admin-message"></p>
+</form></section>
 <section id="workspace" class="hidden">
-<div class="author-profile-strip"><div><p class="section-kicker">SIGNED IN AS</p><h2 id="profileName"></h2><p id="profileHandle" class="admin-muted"></p><a id="profilePublicLink" class="profile-public-link" href="#">OPEN PUBLIC PROFILE ↗</a></div><div class="profile-role-wrap"><span id="profileRole" class="admin-role-tag" hidden>ADMIN</span><span class="submission-status">AUTHOR ACCOUNT</span></div></div>
-<p id="adminPublishNotice" class="admin-publish-notice" hidden></p>
-<section class="admin-panel"><p class="section-kicker">CONTRIBUTE TO THE LIBRARY</p><h2>SUBMIT A MOD</h2><p class="admin-muted">Submit your mod link and details below.</p>
-<p id="submissionInfo" class="admin-muted">Submit a Nexus Mods link. Your mod will remain private until an admin reviews and publishes it.</p><form id="submissionForm" class="author-form">
-<label for="modTitle">MOD TITLE</label><input id="modTitle" required maxlength="120" placeholder="Exact mod name">
-<label for="game">GAME</label><input id="game" required maxlength="100" placeholder="e.g. Mount & Blade II: Bannerlord">
-<label for="category">CATEGORY</label><input id="category" required maxlength="60" placeholder="e.g. Gameplay, UI, Visuals">
-<label for="sourceType">LINK TYPE</label><select id="sourceType"><option value="nexus">NEXUS MODS</option><option id="googleDriveOption" value="google_drive" hidden>GOOGLE DRIVE (ADMIN ONLY)</option></select>
-<label for="sourceUrl">MOD PAGE / DOWNLOAD LINK</label><input id="sourceUrl" type="url" required placeholder="https://www.nexusmods.com/...">
-<label for="version">MOD VERSION (OPTIONAL)</label><input id="version" maxlength="40" placeholder="Version number">
-<label for="description">DESCRIPTION</label><textarea id="description" required maxlength="3000" rows="4" placeholder="Describe what the mod does."></textarea>
-<label for="imageUrl">IMAGE URL (OPTIONAL)</label><input id="imageUrl" type="url" placeholder="https://...">
-<label for="requirements">REQUIREMENTS / DEPENDENCIES</label><textarea id="requirements" maxlength="1500" rows="2" placeholder="Required frameworks or other mods, if any."></textarea>
-<label for="tags">TAGS (OPTIONAL)</label><input id="tags" maxlength="300" placeholder="combat, graphics, UI">
-<label for="authorNote">NOTE FOR THE REVIEWER (OPTIONAL)</label><textarea id="authorNote" maxlength="1000" rows="2"></textarea>
-<button class="red-button" type="submit">SUBMIT MOD</button><p id="submissionMessage" class="admin-message" role="status"></p></form></section>
-<section class="admin-toolbar"><h2>YOUR SUBMISSIONS</h2><button id="authorRefresh" class="admin-quiet">REFRESH</button></section><div id="mySubmissions" class="submission-list"></div></section></section>
-</main><script type="module" src="author.js?v=author-admin-1"></script></body></html>
+<div class="author-profile-strip"><div><p class="section-kicker">SIGNED IN AS</p><h2 id="profileName"></h2><p id="profileHandle" class="admin-muted"></p><span id="profileRole" class="admin-role-tag" hidden>✦ ADMIN</span></div><div><a id="profilePublicLink" class="profile-public-link" href="#">VIEW PROFILE ↗</a></div></div>
+<div class="studio-grid">
+<section class="admin-panel">
+<p class="section-kicker">01 / PACK DETAILS</p><h2>CREATE A MODPACK</h2>
+<form id="packForm" class="author-form">
+<label for="packTitle">MODPACK NAME</label><input id="packTitle" required maxlength="120" placeholder="e.g. RSW REBUILT">
+<label for="gameTitle">GAME</label><input id="gameTitle" required maxlength="120" value="Mount & Blade II: Bannerlord">
+<label for="gameDomain">NEXUS GAME DOMAIN</label><input id="gameDomain" maxlength="100" placeholder="mountandblade2bannerlord">
+<label for="gameVersion">TARGET GAME VERSION</label><input id="gameVersion" required maxlength="40" placeholder="e.g. 1.4.8">
+<label for="dlc">REQUIRED DLC</label><input id="dlc" maxlength="250" placeholder="War Sails, separate multiple with commas">
+<label for="packSummary">SHORT PACK SUMMARY</label><textarea id="packSummary" maxlength="300" rows="2" placeholder="What does this build focus on?"></textarea>
+<label for="packDescription">FULL PACK DESCRIPTION</label><textarea id="packDescription" maxlength="8000" rows="5" placeholder="Explain the build, goals and intended experience."></textarea>
+<label for="compatibility">COMPATIBILITY NOTES</label><textarea id="compatibility" maxlength="5000" rows="4" placeholder="Known conflicts, version locks, exclusions and requirements."></textarea>
+<label for="installation">INSTALLATION GUIDE</label><textarea id="installation" maxlength="5000" rows="4" placeholder="Explain the setup process."></textarea>
+<label for="troubleshooting">TROUBLESHOOTING</label><textarea id="troubleshooting" maxlength="5000" rows="3" placeholder="Known fixes and common problems."></textarea>
+<button class="red-button" type="submit">SAVE NEW PACK DRAFT</button><p id="packMessage" class="admin-message" role="status"></p>
+</form>
+</section>
+<section class="admin-panel">
+<p class="section-kicker">02 / NEXUS MOD LIST</p><h2>BUILD THE LOAD ORDER</h2>
+<p class="admin-muted">Nexus API search and automatic creator/description lookup will be connected after Nexus approves the public application. Until then, add a Nexus page link and title manually. No metadata is being scraped.</p>
+<form id="entryForm" class="author-form">
+<label for="entryPack">SELECT YOUR DRAFT</label><select id="entryPack" required><option value="">CREATE OR SELECT A PACK FIRST</option></select>
+<label for="entryTitle">MOD TITLE / OFFICIAL MODULE</label><input id="entryTitle" required maxlength="160" placeholder="Exact mod name">
+<label for="entryUrl">ORIGINAL NEXUS MOD PAGE</label><input id="entryUrl" type="url" placeholder="https://www.nexusmods.com/game/mods/123">
+<label for="entryGroup">LOAD-ORDER GROUP</label><input id="entryGroup" maxlength="100" value="General">
+<label for="entryInstall">INSTALLATION NOTE</label><textarea id="entryInstall" maxlength="2000" rows="2" placeholder="Specific file, install steps or settings."></textarea>
+<label for="entryCompatibility">COMPATIBILITY NOTE</label><textarea id="entryCompatibility" maxlength="2000" rows="2" placeholder="Dependencies, conflicts and version requirements."></textarea>
+<label class="studio-check"><input id="entryOptional" type="checkbox"> Optional mod</label>
+<button class="red-button" type="submit">ADD TO LOAD ORDER</button><p id="entryMessage" class="admin-message" role="status"></p>
+</form>
+<div class="admin-toolbar"><h3>SELECTED PACK ENTRIES</h3><button id="refreshEntries" class="admin-quiet" type="button">REFRESH</button></div>
+<div id="entryList" class="submission-list"><p class="admin-muted">Select a pack to view its entries.</p></div>
+</section>
+</div>
+<section class="admin-panel studio-packs"><div class="admin-toolbar"><div><p class="section-kicker">03 / YOUR LIBRARY</p><h2>YOUR MODPACKS</h2></div><button id="refreshPacks" class="admin-quiet" type="button">REFRESH</button></div><div id="myPacks" class="submission-list"><p class="admin-muted">Loading your packs...</p></div></section>
+</section></section>
+</main>
+<script type="module" src="author.js?v=modpack-studio-1"></script>
+</body></html>
