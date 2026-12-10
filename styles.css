@@ -100,3 +100,13 @@
 .published-mod-meta{margin:0 0 9px;font-size:9px!important;letter-spacing:.08em;text-transform:uppercase}
 .published-mod-link{display:inline-block;margin-top:7px;color:#ff858b;font-size:9px;font-weight:800;letter-spacing:.1em;text-decoration:none}
 @media(max-width:580px){.published-library{padding:27px 0 30px}.published-mod-grid{grid-template-columns:minmax(0,1fr)}.published-mod-card{padding:14px}.published-mod-card h3{font-size:19px}}
+
+
+/* RSW REBUILT source attribution and expandable metadata. */
+.mod-card .metadata-verified{display:inline-flex;margin-left:8px;padding:3px 6px;border:1px solid #3c9b70;color:#80ddb0;font:800 8px/1 Inter,sans-serif;letter-spacing:.1em}
+.collection-curator-credit{margin-top:9px!important;color:#82909e!important;font-size:9px!important}
+.collection-curator-credit a{color:#dce2e8;text-decoration:none;border-bottom:1px solid #a83b40}
+.mod-full-description{margin-top:9px;padding:9px 11px;background:#10151b;border:1px solid #2b3541;color:#aeb9c5;font-size:10px;line-height:1.7}
+.mod-full-description summary{color:#e5e9ee;font-size:8px;font-weight:800;letter-spacing:.1em;cursor:pointer}
+.mod-full-description p{margin:9px 0 0;white-space:pre-wrap}
+.entry-version{color:#9eabb8!important;font-size:9px!important}
