@@ -75,7 +75,7 @@ function renderCollection() {
   for (const entry of items) {
     const card = document.createElement("article");
     card.className = "mod-card";
-    addText(card, "div", "order", String(entry.position).padStart(2, "0"));
+    const order = addText(card, "div", "order", String(entry.position).padStart(2, "0"));
     const body = document.createElement("div");
     addText(body, "div", "category", entry.group_name);
     addText(body, "h3", "", entry.title);
@@ -140,13 +140,9 @@ function renderCollection() {
       link.textContent = entry.source_type === "google_drive"
         ? "OPEN GOOGLE DRIVE"
         : "OPEN NEXUS MODS";
-      card.append(document.createElement("div"), body, link);
-      card.children[0].className = "order";
-      card.children[0].textContent = String(entry.position).padStart(2, "0");
+      card.append(body, link);
     } else {
-      card.append(document.createElement("div"), body);
-      card.children[0].className = "order";
-      card.children[0].textContent = String(entry.position).padStart(2, "0");
+      card.append(body);
     }
     list.append(card);
   }
