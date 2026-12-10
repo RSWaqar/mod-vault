@@ -266,6 +266,7 @@ $("entryForm").addEventListener("submit", async event => {
     });
     if (error) throw error;
     $("entryForm").reset();
+    $("entryPack").value = packId;
     $("entryGroup").value = "General";
     say("entryMessage", "Added to the load order. Use the arrows to reorder it.");
     await loadEntries();
