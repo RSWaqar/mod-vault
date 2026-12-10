@@ -1,82 +1,40 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#101016">
-  <title>MOD VAULT | Game Mod Library</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100d18">
+<meta name="description" content="MOD VAULT, a personal library of handpicked game modpacks.">
+<title>MOD VAULT | Personal Mod Library</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <header class="topbar">
-    <a class="brand" href="#"><span class="brand-mark">M</span><span>MOD<span class="brand-accent">VAULT</span><small>THE COMMUNITY MOD INDEX</small></span></a>
-    <nav><a href="#library">Library</a><a href="#collections">Collections</a><a href="#about">About</a></nav>
-    <button class="button button-quiet" id="adminOpen">Admin access <span>↗</span></button>
-  </header>
-
-  <main>
-    <section class="hero">
-      <div class="eyebrow"><i></i> A COMMUNITY-CURATED MOD INDEX</div>
-      <h1>Make every game<br><span>your own.</span></h1>
-      <p class="hero-copy">Discover, organize and keep track of game modifications. One clean library for the mods you want to play.</p>
-      <div class="hero-actions"><a class="button button-primary" href="#library">Explore library <span>↓</span></a><a class="text-link" href="#about">How it works <span>↗</span></a></div>
-      <div class="hero-stats"><div><strong id="statMods">0</strong><small>MODS INDEXED</small></div><div><strong id="statGames">0</strong><small>GAMES</small></div><div><strong id="statCollections">0</strong><small>COLLECTIONS</small></div></div>
-      <div class="hero-orbit orbit-a"></div><div class="hero-orbit orbit-b"></div><div class="hero-symbol">MV<span>_</span></div>
-    </section>
-
-    <section class="section" id="library">
-      <div class="section-heading"><div><div class="eyebrow">01 / THE DATABASE</div><h2>Mod library<span class="accent-dot">.</span></h2></div><div class="result-count" id="resultCount">Loading library...</div></div>
-      <div class="toolbar">
-        <label class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search mods, games, tags..."></label>
-        <select id="gameFilter" aria-label="Filter by game"><option value="">All games</option></select>
-        <select id="categoryFilter" aria-label="Filter by category"><option value="">All categories</option></select>
-        <select id="sortFilter" aria-label="Sort mods"><option value="newest">Recently added</option><option value="az">Name A–Z</option><option value="game">Game</option></select>
-      </div>
-      <div class="chip-row" id="quickFilters"><button class="chip active" data-category="">All mods</button><button class="chip" data-category="Graphics">Graphics</button><button class="chip" data-category="Gameplay">Gameplay</button><button class="chip" data-category="UI">UI</button><button class="chip" data-category="Audio">Audio</button><button class="chip" data-category="Weapons">Weapons</button></div>
-      <div class="mod-grid" id="modGrid"><div class="empty-state">Loading the vault<span class="loader"></span></div></div>
-      <div class="empty-state hidden" id="noResults">No mods match your search. Try another filter.</div>
-    </section>
-
-    <section class="section collections-section" id="collections">
-      <div class="section-heading"><div><div class="eyebrow">02 / CURATED LOADOUTS</div><h2>Collections<span class="accent-dot">.</span></h2></div><p class="section-note">Hand-picked groups for a specific play style or experience.</p></div>
-      <div class="collection-grid" id="collectionGrid"></div>
-    </section>
-
-    <section class="about-section" id="about"><div class="about-mark">MV</div><div><div class="eyebrow">03 / ABOUT THE PROJECT</div><h2>Your mods.<br>One organized place.</h2><p>MOD VAULT is an independent mod index. It stores catalogue information and links to original mod pages. Mod files remain with their original creators and hosting platforms.</p></div><div class="about-side"><span>INDEPENDENT PROJECT</span><span>NO MOD FILE REHOSTING</span><span>COMMUNITY DISCOVERY</span></div></section>
-  </main>
-
-  <footer><a class="brand footer-brand" href="#"><span class="brand-mark">M</span><span>MOD<span class="brand-accent">VAULT</span></span></a><span>Fan-made project. Not affiliated with Nexus Mods or game publishers.</span><span id="connectionStatus">DEMO MODE</span></footer>
-
-  <dialog id="modDialog" class="modal"><form method="dialog"><button class="modal-close" aria-label="Close">×</button></form><div id="modDetail"></div></dialog>
-  <dialog id="adminDialog" class="modal admin-modal">
-    <form method="dialog"><button class="modal-close" aria-label="Close">×</button></form>
-    <div class="eyebrow">VAULT MANAGEMENT</div><h2>Admin access<span class="accent-dot">.</span></h2>
-    <div id="loginPanel"><p class="muted">Sign in with the administrator account configured in Supabase.</p><label>Email<input id="adminEmail" type="email" autocomplete="username" placeholder="you@example.com"></label><label>Password<input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password"></label><button class="button button-primary full" id="loginButton" type="button">Sign in</button><p class="form-message" id="loginMessage"></p></div>
-    <div id="managePanel" class="hidden">
-      <div class="admin-top"><p class="muted">You are signed in. Add or update catalogue entries.</p><button class="button button-quiet" id="logoutButton" type="button">Sign out</button></div>
-      <form id="modForm" class="admin-form">
-        <input type="hidden" id="editId">
-        <label>Mod title<input id="modTitle" required maxlength="120" placeholder="Example: Enhanced Night City"></label>
-        <label>Author handle<input id="modAuthor" required maxlength="80" value="@author" placeholder="@author"></label>
-        <div class="form-two"><label>Game<input id="modGame" required placeholder="Cyberpunk 2077"></label><label>Category<select id="modCategory"><option>Graphics</option><option>Gameplay</option><option>UI</option><option>Audio</option><option>Weapons</option><option>Characters</option><option>Utilities</option><option>Other</option></select></label></div>
-        <label>Short description<textarea id="modDescription" required rows="3" maxlength="500" placeholder="What does this mod change?"></textarea></label>
-        <label>Nexus Mods URL<input id="modUrl" type="url" required placeholder="https://www.nexusmods.com/..."></label>
-        <div class="form-two"><label>Version<input id="modVersion" placeholder="1.0"></label><label>Image URL<input id="modImage" type="url" placeholder="https://..."></label></div>
-        <label>Tags, comma separated<input id="modTags" placeholder="visuals, immersion, performance"></label>
-        <label>Compatibility / requirements<textarea id="modRequirements" rows="2" placeholder="Game version, dependencies, load order notes..."></textarea></label>
-        <label class="check-label"><input id="modPublished" type="checkbox" checked> Publish this entry publicly</label>
-        <div class="form-actions"><button class="button button-primary" type="submit">Save mod</button><button class="button button-quiet hidden" id="cancelEdit" type="button">Cancel edit</button></div>
-        <p class="form-message" id="saveMessage"></p>
-      </form>
-      <div class="admin-list"><h3>Manage entries</h3><div id="adminModList"></div></div>
-    </div>
-  </dialog>
-  <div class="toast" id="toast" role="status"></div>
-  <script src="app.js"></script>
-</body>
-</html>
+<header class="topbar"><a class="brand" href="#" data-home>MOD<span>VAULT</span></a><span class="top-note">PERSONAL GAME MOD LIBRARY</span><button class="mobile-menu" id="homeBtn">Home</button></header>
+<main id="app" class="shell">
+<section id="homeView" class="view">
+  <div class="hero"><p class="eyebrow">CURATED BY PLAYERS, FOR PLAYERS</p><h1>Your games.<br><span>Your handpicked builds.</span></h1><p class="lead">A personal catalogue of selected modpacks, compatibility notes and load orders.</p></div>
+  <div class="section-heading"><div><p class="eyebrow">LIBRARY</p><h2>Available games</h2></div><span class="count">01 GAME</span></div>
+  <button class="game-card" id="openGame">
+    <img src="https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=1200&q=85" alt="Medieval fantasy landscape">
+    <span class="game-overlay"></span><span class="game-copy"><span class="tag">AVAILABLE NOW</span><strong>Mount &amp; Blade II:<br>Bannerlord</strong><small>1 curated modpack · War Sails DLC</small></span><span class="arrow">↗</span>
+  </button>
+  <p class="future-note">More games will appear here as new collections are added.</p>
+</section>
+<section id="gameView" class="view hidden">
+  <button class="back" data-back-home>← All games</button><p class="eyebrow">GAME COLLECTION</p><h1 class="page-title">Mount &amp; Blade II: Bannerlord</h1><p class="lead">Handpicked modpacks for your Bannerlord setup.</p>
+  <div class="pack-card" id="openPack" role="button" tabindex="0">
+    <div class="pack-art"><span>MB</span><small>VANILLA+</small></div>
+    <div class="pack-info"><span class="tag">PERSONAL MODPACK</span><h2>Vanilla+ Gore, Physics, Gear &amp; Diplomacy Build</h2><p>By <b>@RSWaqar</b></p><div class="meta"><span>Bannerlord v1.4.8</span><span>War Sails DLC</span><span>36 mods</span></div></div><span class="arrow">↗</span>
+  </div>
+</section>
+<section id="packView" class="view hidden">
+  <button class="back" data-back-game>← Bannerlord modpacks</button>
+  <div class="pack-hero"><p class="eyebrow">PERSONAL MODPACK · BY @RSWAQAR</p><h1 class="page-title">Vanilla+ Gore, Physics, Gear &amp; Diplomacy Build</h1><p class="lead">Mount &amp; Blade II: Bannerlord v1.4.8 with War Sails DLC</p><div class="stats"><div><strong>36</strong><span>HANDPICKED MODS</span></div><div><strong>6</strong><span>OFFICIAL MODULES</span></div><div><strong>42</strong><span>LOAD ORDER POSITIONS</span></div></div></div>
+  <article class="disclaimer"><p class="eyebrow">A NOTE FROM THE AUTHOR</p><h2>Why I put this pack together</h2><p>This is a personal, handpicked mod collection built around the way I prefer to play Bannerlord. I selected these mods to bring together gore, ragdoll physics, equipment, character customization, visual atmosphere and deeper kingdom diplomacy while keeping vanilla combat physics intact.</p><p>These are my personal choices and preferences, not an official TaleWorlds collection or a universal recommendation. Mod versions, dependencies and compatibility can change. Check each mod's Files and Posts sections before installing, back up your saves, and use the stated game version and load order as your starting point.</p><p>The list targets Bannerlord v1.4.8 with War Sails. The PDF guide also specifies exclusions and setup rules. Read each entry before downloading.</p><p class="author-line">A personal modpack by @RSWaqar</p></article>
+  <div class="rules"><h2>Before installing</h2><ul><li>Use the v1.4.x / v1.4.8 files specified in the guide.</li><li>Do not install the optional RBM compatibility patches for OSA, OSW, OSS, Swadian Armoury or Bahamut's Armory.</li><li>The guide excludes RBM, My Little Warband, Calradia at War, Xorberax's Legacy and Serve as Soldier.</li><li>Back up your saves and verify current dependencies and game-version compatibility on each mod page.</li><li>For Windows DLL files, the guide provides this PowerShell command to run from the Bannerlord root folder: <code>dir -Path "Modules" -Recurse | Unblock-File</code></li></ul></div>
+  <div class="list-toolbar"><div><p class="eyebrow">THE COLLECTION</p><h2>Complete mod list &amp; load order</h2><p class="muted">The six official TaleWorlds modules occupy positions 7–12.</p></div><span class="count">36 MODS</span></div>
+  <div class="official"><strong>Official TaleWorlds modules · Positions 7–12</strong><p>7. Native → 8. SandBox Core → 9. CustomBattle → 10. Sandbox → 11. StoryMode → 12. War Sails</p></div>
+  <div class="filters"><input id="search" type="search" placeholder="Search mods..." aria-label="Search mods"><select id="groupFilter" aria-label="Filter by category"><option value="">All categories</option></select><select id="sort" aria-label="Sort order"><option value="load">Load order</option><option value="az">Name A to Z</option></select></div>
+  <div id="modList" class="mod-list"></div>
+  <footer class="footer"><span>MOD VAULT</span><span>A personal mod library by @RSWaqar</span></footer>
+</section>
+</main><script src="app.js"></script>
+</body></html>
