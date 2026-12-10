@@ -8,7 +8,7 @@ function showDashboard(){loginPanel.classList.add("hidden");dashboard.classList.
 async function loadSubmissions(){
  $("submissionList").replaceChildren();
  const loading=document.createElement("p");loading.className="admin-muted";loading.textContent="Loading submissions...";$("submissionList").append(loading);
- const {data,error}=await supabase.from("author_submissions").select("id,title,game,category,description,nexus_url,version,image_url,tags,requirements,status,author_note,reviewer_note,created_at,author_profiles(handle,display_name)").order("created_at",{ascending:false});
+ const {data,error}=await supabase.from("author_submissions").select("id,title,game,category,description,nexus_url,source_type,version,image_url,tags,requirements,status,author_note,reviewer_note,created_at,author_profiles(handle,display_name)").order("created_at",{ascending:false});
  if(error)throw error;
  const pending=data.filter(x=>x.status==="pending"||x.status==="needs_changes");
  $("pendingCount").textContent=pending.length;$("reviewedCount").textContent=data.length-pending.length;
@@ -20,7 +20,7 @@ async function loadSubmissions(){
   const title=document.createElement("h3");title.textContent=item.title;
   const meta=document.createElement("div");meta.className="submission-meta";meta.textContent=(item.author_profiles?.handle?"@"+item.author_profiles.handle:"Unknown author")+" · "+item.game+" · "+item.category+" · "+new Date(item.created_at).toLocaleString();
   const desc=document.createElement("p");desc.textContent=item.description;
-  const link=document.createElement("a");link.href=item.nexus_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="OPEN ORIGINAL NEXUS MOD PAGE ↗";
+  const link=document.createElement("a");link.href=item.nexus_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.source_type==="google_drive"?"OPEN GOOGLE DRIVE LINK ↗":"OPEN ORIGINAL NEXUS MOD PAGE ↗";
   card.append(status,title,meta,desc,link);
   for(const [label,value] of [["Requirements",item.requirements],["Author note",item.author_note],["Previous review note",item.reviewer_note]])if(value){const p=document.createElement("p");p.textContent=label+": "+value;card.append(p);}
   if(item.status==="pending"||item.status==="needs_changes"){
