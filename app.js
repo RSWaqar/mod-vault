@@ -32,6 +32,7 @@ document.getElementById("homeBtn").addEventListener("click",()=>show("homeView")
 const groupFilter=document.getElementById("groupFilter");
 [...new Set(mods.map(m=>m.group))].forEach(g=>{const o=document.createElement("option");o.value=g;o.textContent=g;groupFilter.appendChild(o);});
 const list=document.getElementById("modList"), search=document.getElementById("search"), sort=document.getElementById("sort");
+let curatorIsAdmin=false;
 function render(){
  let items=mods.filter(m=>(!groupFilter.value||m.group===groupFilter.value)&&(`${m.name} ${m.description} ${m.group} ${m.order}`.toLowerCase().includes(search.value.toLowerCase())));
  if(sort.value==="az")items.sort((a,b)=>a.name.localeCompare(b.name));else items.sort((a,b)=>a.order-b.order);
@@ -46,9 +47,36 @@ function render(){
   const desc=document.createElement("p");desc.textContent=m.description;
   body.append(cat,h,desc);
   if(m.install){const note=document.createElement("p");note.className="install";note.textContent="Setup note: "+m.install;body.append(note);}
-  const author=document.createElement("p");author.className="mod-author";author.textContent="A personal mod by "+m.author;body.append(author);
+  const author=document.createElement("p");author.className="mod-author";author.append(document.createTextNode("A personal mod by "));const authorLink=document.createElement("a");authorLink.href="profile.html?handle=RSWaqar";authorLink.textContent="RSWaqar";author.append(authorLink);if(curatorIsAdmin){const badge=document.createElement("span");badge.className="admin-role-tag";badge.textContent="ADMIN";author.append(badge);}body.append(author);
   const link=document.createElement("a");link.className="nexus";link.href=`https://www.nexusmods.com/mountandblade2bannerlord/mods/${m.nexusId}`;link.target="_blank";link.rel="noopener noreferrer";link.textContent=`Nexus Mods #${m.nexusId}`;
   el.append(order,body,link);list.append(el);
  });
 }
 search.addEventListener("input",render);groupFilter.addEventListener("change",render);sort.addEventListener("change",render);render();
+supabase.from("author_directory").select("is_admin").eq("handle","RSWaqar").maybeSingle().then(({data,error})=>{
+ if(!error&&data){curatorIsAdmin=!!data.is_admin;render();}
+});
+async function loadPublishedMods(){
+ const root=document.getElementById("publishedMods");if(!root)return;
+ const {data,error}=await supabase.from("mods")
+  .select("id,title,game,category,description,nexus_url,source_type,author_handle,author_profile_id,author_profiles(handle,display_name,is_admin)")
+  .eq("published",true).order("created_at",{ascending:false}).limit(24);
+ root.replaceChildren();
+ if(error){const p=document.createElement("p");p.className="admin-muted";p.textContent="Published mods could not be loaded: "+error.message;root.append(p);return;}
+ if(!data.length){const p=document.createElement("p");p.className="admin-muted";p.textContent="No community or admin-published mods yet.";root.append(p);return;}
+ for(const mod of data){
+  const card=document.createElement("article");card.className="published-mod-card";
+  const title=document.createElement("h3");title.textContent=mod.title;
+  const author=document.createElement("p");author.className="published-mod-author";
+  const profile=mod.author_profiles;
+  if(profile){
+   const link=document.createElement("a");link.href="profile.html?handle="+encodeURIComponent(profile.handle);link.textContent=profile.display_name+" (@"+profile.handle+")";author.append(link);
+   if(profile.is_admin){const badge=document.createElement("span");badge.className="admin-role-tag";badge.textContent="ADMIN";author.append(badge);}
+  }else author.textContent=mod.author_handle||"MOD VAULT AUTHOR";
+  const meta=document.createElement("p");meta.className="published-mod-meta";meta.textContent=mod.game+" · "+mod.category;
+  const desc=document.createElement("p");desc.textContent=mod.description;
+  const link=document.createElement("a");link.className="published-mod-link";link.href=mod.nexus_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=mod.source_type==="google_drive"?"OPEN GOOGLE DRIVE ↗":"OPEN NEXUS MOD PAGE ↗";
+  card.append(title,author,meta,desc,link);root.append(card);
+ }
+}
+loadPublishedMods();
