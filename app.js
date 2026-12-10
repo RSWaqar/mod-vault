@@ -76,9 +76,32 @@ function openPack(pack) {
 }
 async function loadEntries(packId) {
   modList.replaceChildren(text(modList, "p", "muted", "Loading load order..."));
-  const { data, error } = await supabase.from("modpack_entries")
-    .select("id,position,entry_type,title,source_url,group_name,creator_notes,install_note,compatibility_note,optional")
-    .eq("modpack_id", packId).order("position", { ascending: true });
+  let { data, error } = await supabase.from("modpack_entries")
+    .select("*").eq("modpack_id", packId).order("position", { ascending: true });
+
+  // Backward-compatible recovery for legacy collections if a migration did not
+  // copy their entries. The old source remains intact and publicly readable.
+  if (!error && (!data || data.length === 0) && selectedPack?.slug === "rsw-rebuilt") {
+    const { data: oldPack } = await supabase.from("collections")
+      .select("id").eq("slug", "rsw-rebuilt").eq("published", true).maybeSingle();
+    if (oldPack) {
+      const legacy = await supabase.from("collection_entries").select("*")
+        .eq("collection_id", oldPack.id).order("position", { ascending: true });
+      if (!legacy.error && legacy.data?.length) {
+        data = legacy.data.map(e => ({
+          id:e.id, position:e.position,
+          entry_type:e.entry_type === "official" ? "official_module" : "nexus_mod",
+          title:e.title, source_url:e.source_url, group_name:e.group_name,
+          creator_notes:e.curator_description, install_note:e.install_note,
+          compatibility_note:"", optional:false,
+          original_author:e.original_author, original_author_url:e.original_author_url,
+          nexus_summary:e.nexus_summary, nexus_description:e.nexus_description,
+          nexus_version:e.nexus_version, metadata_status:e.metadata_status,
+          nexus_mod_id:e.nexus_mod_id, source_type:e.source_type
+        }));
+      }
+    }
+  }
   if (error) {
     modList.replaceChildren(text(modList, "p", "muted", "Could not load this modpack's load order."));
     console.error(error);
@@ -103,7 +126,7 @@ function renderEntries() {
   modList.replaceChildren();
   const q = (search?.value || "").trim().toLowerCase();
   let rows = entries.filter(e => (!groupFilter?.value || e.group_name === groupFilter.value) &&
-    [e.title,e.group_name,e.creator_notes,e.install_note,e.compatibility_note].join(" ").toLowerCase().includes(q));
+    [e.title,e.group_name,e.creator_notes,e.install_note,e.compatibility_note,e.original_author,e.nexus_summary].join(" ").toLowerCase().includes(q));
   if (sort?.value === "az") rows.sort((a,b) => a.title.localeCompare(b.title));
   if (!rows.length) { text(modList,"p","muted","No entries match your search."); return; }
   for (const entry of rows) {
@@ -112,10 +135,27 @@ function renderEntries() {
     const body = document.createElement("div");
     text(body,"div","category",entry.group_name || (entry.entry_type === "official_module" ? "OFFICIAL MODULE" : "MOD"));
     text(body,"h3","",entry.title);
-    if (entry.entry_type === "official_module") text(body,"p","mod-author","Official module by TaleWorlds");
+    if (entry.entry_type === "official_module") {
+      text(body,"p","mod-author","Official module by TaleWorlds");
+    } else if (entry.original_author) {
+      const credit = text(body,"p","mod-author","Original creator: ");
+      if (entry.original_author_url) {
+        const link = document.createElement("a"); link.href=entry.original_author_url;
+        link.target="_blank"; link.rel="noopener noreferrer"; link.textContent=entry.original_author;
+        credit.append(link);
+      } else credit.append(document.createTextNode(entry.original_author));
+      if (entry.metadata_status === "verified") text(credit,"span","metadata-verified","VERIFIED");
+    }
     if (entry.creator_notes) text(body,"p","",entry.creator_notes);
-    if (entry.install_note) text(body,"p","install","Setup note: " + entry.install_note);
-    if (entry.compatibility_note) text(body,"p","","Compatibility: " + entry.compatibility_note);
+    if (entry.nexus_summary && entry.nexus_summary !== entry.creator_notes) text(body,"p","",entry.nexus_summary);
+    if (entry.nexus_version) text(body,"p","entry-version","Listed version: "+entry.nexus_version);
+    if (entry.install_note) text(body,"p","install","Setup note: "+entry.install_note);
+    if (entry.compatibility_note) text(body,"p","","Compatibility: "+entry.compatibility_note);
+    if (entry.nexus_description) {
+      const details=document.createElement("details"); details.className="mod-full-description";
+      text(details,"summary","","VIEW FULL MOD DESCRIPTION");
+      text(details,"p","",entry.nexus_description); body.append(details);
+    }
     if (entry.optional) text(body,"p","entry-version","OPTIONAL ENTRY");
     const curator = text(body,"p","collection-curator-credit","Included in " + selectedPack.title + ", curated by " + creatorLabel(selectedPack));
     const profile = selectedPack.author_profiles || {};
@@ -126,7 +166,7 @@ function renderEntries() {
     }
     card.append(body);
     if (entry.source_url) {
-      const a = text(card,"a","nexus",entry.entry_type === "nexus_mod" ? "OPEN NEXUS MODS" : "OPEN ORIGINAL PAGE");
+      const a = text(card,"a","nexus",entry.source_type === "google_drive" ? "OPEN ORIGINAL PAGE" : "OPEN NEXUS MODS");
       a.href = entry.source_url; a.target = "_blank"; a.rel = "noopener noreferrer";
     }
     modList.append(card);
