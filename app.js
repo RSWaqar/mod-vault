@@ -122,7 +122,9 @@ const search = document.getElementById("search");
 const groupFilter = document.getElementById("groupFilter");
 const sort = document.getElementById("sort");
 const $ = (id) => document.getElementById(id);
-import { appendOfficialBadge } from "./verified-badge.js";
+import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
+
+startOwnerMentionBadges(supabase);
 
 const text = (parent, tag, cls, value) => {
   const node = document.createElement(tag);
