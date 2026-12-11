@@ -181,39 +181,33 @@
   },
   {
     "order": 25,
-    "name": "More Civilian Clothes",
+    "name": "REGGIE'S Civilian Equipment",
     "group": "Extra Armor, Clothing & Mounts",
-    "description": "Expands town and castle civilian wardrobes with noble dresses, tunics and cloaks.",
-    "install": "",
-    "nexusId": null,
+    "description": "Allows armor, capes and weapons from the base game, War Sails and other mods to be equipped in civilian and stealth slots at runtime. It applies item compatibility without editing XML files.",
+    "install": "Install the main file. Load after all armor and weapon additions. Requires Bannerlord.Harmony.",
+    "nexusId": 10614,
     "curator": "@RSWaqar",
-    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
-    "linkStatus": "Exact mod page not verified. Search Nexus by this mod name.",
-    "searchUrl": "https://www.nexusmods.com/mountandblade2bannerlord/search/?gsearch=More%20Civilian%20Clothes"
+    "compatibility": "Supports Bannerlord 1.3.15 and newer according to the Nexus page. Its runtime item handling is designed to include vanilla, War Sails and mod-added equipment. Confirm the installed release against Bannerlord v1.4.8."
   },
   {
     "order": 26,
-    "name": "V's Royal Armory",
+    "name": "Jerkins of Gondor (including Female version)",
     "group": "Extra Armor, Clothing & Mounts",
-    "description": "Adds crowns, circlets, royal garments and ceremonial outfits.",
-    "install": "",
-    "nexusId": null,
+    "description": "Adds 21 Gondorian jerkin variants, including male and female versions, noble and commoner styles, and long and shortened designs. The items have armor stats.",
+    "install": "Install the JerkinsOfGondor main module. If using Tales from the Age of Men, follow the separate file-copy instructions on the Nexus page.",
+    "nexusId": 14378,
     "curator": "@RSWaqar",
-    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
-    "linkStatus": "Exact mod page not verified. Search Nexus by this mod name.",
-    "searchUrl": "https://www.nexusmods.com/mountandblade2bannerlord/search/?gsearch=V%27s%20Royal%20Armory"
+    "compatibility": "A standalone Gondorian clothing addition. The Nexus page describes it as a first-version release and notes that some models may clip and the female mesh is still a work in progress. Check its current requirements before enabling."
   },
   {
     "order": 27,
-    "name": "Shoulder Capes & Cloaks Expanded",
+    "name": "Cloth Physics Everywhere",
     "group": "Extra Armor, Clothing & Mounts",
-    "description": "Adds physics-draped fur pelts, mantles and knight capes to armor shoulder slots.",
-    "install": "",
-    "nexusId": null,
+    "description": "Enables cloth simulation in campaign-map conversations, the banner editor, character creation, education screens and character previews. It can also extend cape simulation distance in battles through an optional MCM setting.",
+    "install": "Install the main file below Harmony, MCM and the native modules. Configure optional cape simulation in MCM only if wanted.",
+    "nexusId": 14597,
     "curator": "@RSWaqar",
-    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
-    "linkStatus": "Exact mod page not verified. Search Nexus by this mod name.",
-    "searchUrl": "https://www.nexusmods.com/mountandblade2bannerlord/search/?gsearch=Shoulder%20Capes%20and%20Cloaks%20Expanded"
+    "compatibility": "The Nexus file page lists Bannerlord v1.4.8. Requires Harmony and Mod Configuration Menu v5. The optional extended battle-cape setting can cost FPS in large battles and is off by default. This adds cloth simulation, not new cape items."
   },
   {
     "order": 28,
