@@ -153,3 +153,6 @@
 :root[data-corners="soft"] .red-button,:root[data-corners="soft"] .top-home,:root[data-corners="soft"] .game-feature,:root[data-corners="soft"] .pack-feature,:root[data-corners="soft"] .guide-card,:root[data-corners="soft"] .side-panel,:root[data-corners="soft"] .author-note{border-radius:12px}
 
 .main-nav a[hidden]{display:none!important}
+
+/* CMS homepage section visibility */
+[data-cms-section][hidden]{display:none!important}
