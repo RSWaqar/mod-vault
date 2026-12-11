@@ -179,7 +179,7 @@ function updateHomeSeo() {
 }
 function updatePackSeo(pack) {
   const title = (pack.title || "Game Modpack") + " | MOD VAULT";
-  const summary = (pack.summary || pack.description || "A curated game modpack with an organised load order and installation guide.").replace(/\\s+/g," ").slice(0, 155);
+  const summary = (pack.summary || pack.description || "A curated game modpack with an organised load order and installation guide.").replace(/\s+/g," ").slice(0, 155);
   const url = "https://rswaqar.github.io/mod-vault/?pack=" + encodeURIComponent(pack.slug || "");
   document.title = title;
   setMeta("description", summary);
