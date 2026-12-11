@@ -1,4 +1,6 @@
-export function createOfficialBadge() {
+export function createOfficialBadge(profile) {
+  if (!profile?.is_owner) return null;
+
   const badge = document.createElement("button");
   badge.type = "button";
   badge.className = "official-mv-badge";
@@ -23,5 +25,11 @@ export function createOfficialBadge() {
       badge.setAttribute("aria-expanded", "false");
     }
   });
+  return badge;
+}
+
+export function appendOfficialBadge(target, profile) {
+  const badge = createOfficialBadge(profile);
+  if (badge && target) target.append(badge);
   return badge;
 }
