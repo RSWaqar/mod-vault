@@ -33,7 +33,10 @@ export function appendOfficialBadge(target, profile) {
   const existing = target.querySelector?.(".official-mv-badge");
   if (existing) return existing;
   const badge = createOfficialBadge(profile);
-  if (badge) target.append(badge);
+  if (badge) {
+    target.classList?.add("official-owner-badged");
+    target.append(badge);
+  }
   return badge;
 }
 
@@ -53,8 +56,7 @@ export async function startOwnerMentionBadges(supabase) {
       while (walker.nextNode()) nodes.push(walker.currentNode);
       for (const node of nodes) {
         const parent = node.parentElement;
-        if (!parent || parent.closest("script,style,textarea,input,button,select,option,a,.official-owner-mention")
-          || parent.querySelector?.(".official-mv-badge")) continue;
+        if (!parent || parent.closest("script,style,textarea,input,button,select,option,a,.official-owner-mention,.official-owner-badged")) continue;
         const value = node.nodeValue || "";
         mentionPattern.lastIndex = 0;
         if (!mentionPattern.test(value)) continue;
