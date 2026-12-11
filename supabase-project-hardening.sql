@@ -7,14 +7,8 @@
 
 create index if not exists idx_admin_audit_log_actor_user_id
   on public.admin_audit_log (actor_user_id);
-create index if not exists idx_author_submissions_author_id
-  on public.author_submissions (author_id);
-create index if not exists idx_author_submissions_reviewed_by
-  on public.author_submissions (reviewed_by);
 create index if not exists idx_modpacks_reviewed_by
   on public.modpacks (reviewed_by);
-create index if not exists idx_mods_author_profile_id
-  on public.mods (author_profile_id);
 create index if not exists idx_site_content_revisions_created_by
   on public.site_content_revisions (created_by);
 create index if not exists idx_site_media_assets_uploaded_by
