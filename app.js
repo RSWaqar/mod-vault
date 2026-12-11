@@ -46,15 +46,32 @@ async function applyPublishedHomeContent() {
     const description=document.getElementById("cmsHeroDescription");
     const button=document.getElementById("cmsHeroButton");
     const image=document.getElementById("cmsHeroImage");
-    if(title && content.hero_title) title.textContent=content.hero_title;
-    if(description && typeof content.hero_description==="string") description.textContent=content.hero_description;
-    if(button && content.button_label) {
+    if(title&&content.hero_title)title.textContent=content.hero_title;
+    if(description&&typeof content.hero_description==="string")description.textContent=content.hero_description;
+    if(button&&content.button_label){
       const arrow=button.querySelector("b");
       button.textContent=content.button_label+" ";
       if(arrow)button.append(arrow);
     }
-    if(image && content.hero_image_url) image.src=content.hero_image_url;
-  } catch(error) {
+    if(image&&content.hero_image_url)image.src=content.hero_image_url;
+    const builder=content.page_builder;
+    if(builder&&builder.sections){
+      const sections=builder.sections;
+      const setText=(id,value)=>{const el=document.getElementById(id);if(el&&typeof value==="string")el.textContent=value};
+      setText("cmsLibraryKicker",sections.library?.kicker);
+      setText("cmsLibraryTitle",sections.library?.title);
+      setText("cmsLibraryDescription",sections.library?.description);
+      setText("cmsAboutKicker",sections.about?.kicker);
+      setText("cmsAboutTitle",sections.about?.title);
+      setText("cmsAboutDescription",sections.about?.description);
+      const root=document.getElementById("homeView");
+      const nodes=new Map(Array.from(root.querySelectorAll("[data-cms-section]")).map(el=>[el.dataset.cmsSection,el]));
+      for(const [id,node] of nodes)node.hidden=sections[id]?.visible===false;
+      const order=Array.isArray(builder.order)?builder.order:[];
+      const finalOrder=[...order.filter(id=>nodes.has(id)),...Array.from(nodes.keys()).filter(id=>!order.includes(id))];
+      finalOrder.forEach(id=>{const node=nodes.get(id);if(node)root.append(node)});
+    }
+  }catch(error){
     console.warn("MOD VAULT homepage CMS content could not be loaded. Existing static content remains active.",error);
   }
 }
