@@ -126,14 +126,26 @@ async function reviewPack(pack, status, note, button) {
 async function checkSession() {
   const { data: { user }, error } = await supabase.auth.getUser();
   if (error || !user) { showLogin(); return; }
+
   const { data: admin, error: adminError } = await supabase.rpc("is_mod_vault_admin");
   if (adminError || !admin) {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     showLogin();
     say("loginMessage", "This account is not authorised for admin access.");
     return;
   }
-  showLogin();
+
+  const { data: unlocked, error: unlockError } = await supabase.rpc("is_mod_vault_admin_unlocked");
+  if (unlockError) throw unlockError;
+  if (!unlocked) {
+    showLogin();
+    say("loginMessage", "Your admin unlock has expired. Sign in and choose a new duration.");
+    return;
+  }
+
+  showDashboard();
+  await loadPacks();
+  say("dashboardMessage", "Your existing admin session has been restored.");
 }
 $("loginForm").addEventListener("submit", async event => {
   event.preventDefault();
@@ -149,13 +161,14 @@ $("loginForm").addEventListener("submit", async event => {
     const { data: admin, error: adminError } = await supabase.rpc("is_mod_vault_admin");
     if (adminError) throw adminError;
     if (!admin) throw new Error("This account is not on the admin allowlist.");
-    const { data: unlocked, error: unlockError } = await supabase.rpc("unlock_mod_vault_admin", { p_password: $("adminPassword").value });
+    const duration = Number($("unlockDuration").value || 30);
+    const { data: unlocked, error: unlockError } = await supabase.rpc("unlock_mod_vault_admin_for_duration", { p_password: $("adminPassword").value, p_duration_minutes: duration });
     if (unlockError) throw unlockError;
     if (!unlocked) throw new Error("Second password incorrect or temporarily locked.");
     $("adminPassword").value = "";
     showDashboard();
     await loadPacks();
-    say("dashboardMessage", "Admin access unlocked for 30 minutes.");
+    say("dashboardMessage", `Admin access unlocked for ${duration === 360 ? "6 hours" : duration === 60 ? "1 hour" : duration + " minutes"}.`);
   } catch (e) {
     showLogin();
     say("loginMessage", e.message || "Admin sign-in failed.");
@@ -233,7 +246,7 @@ $("applyRswPdfAudit").addEventListener("click", () => {
   applyRswRebuiltPdfAudit($("applyRswPdfAudit"));
 });
 $("signOut").addEventListener("click", async () => {
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   $("loginForm").reset();
   showLogin();
   say("loginMessage", "Signed out.");
