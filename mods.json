@@ -218,10 +218,9 @@
     "group": "Body Mesh, Hair & Character Customization",
     "description": "Female body mesh framework.",
     "install": "Install the main female body mesh framework. Leave out competing body mesh frameworks.",
-    "nexusId": null,
+    "nexusId": 13428,
     "curator": "@RSWaqar",
-    "compatibility": "Cosmetic body-mesh, hair and character-customisation tools. The pack keeps vanilla army troop compositions unchanged. Do not add competing body-mesh frameworks.",
-    "linkStatus": "Nexus page ID was incorrect. Exact page not yet verified."
+    "compatibility": "Cosmetic body-mesh, hair and character-customisation tools. The pack keeps vanilla army troop compositions unchanged. Do not add competing body-mesh frameworks."
   },
   {
     "order": 29,
