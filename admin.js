@@ -1,4 +1,7 @@
 import { supabase } from "./supabase-client.js";
+import { startOwnerMentionBadges } from "./verified-badge.js";
+
+startOwnerMentionBadges(supabase);
 const $ = id => document.getElementById(id);
 const say = (id, value) => { $(id).textContent = value || ""; };
 let busy = false;
