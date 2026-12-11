@@ -7,7 +7,7 @@ function fail(message) { root.replaceChildren(el("p", "admin-muted", message)); 
 if (!handle) fail("No creator handle was provided.");
 else {
   const { data: creator, error } = await supabase.from("author_directory")
-    .select("id,handle,display_name,bio,is_admin,is_verified,created_at")
+    .select("id,handle,display_name,bio,is_admin,is_verified,is_owner,created_at")
     .eq("handle", handle).maybeSingle();
   if (error) fail("Could not load this creator profile: " + error.message);
   else if (!creator) fail("This creator profile does not exist or is private.");
@@ -15,7 +15,7 @@ else {
     const hero = el("section", "profile-hero");
     hero.append(el("p", "section-kicker", "MOD VAULT / PACK CREATOR"));
     const nameHeading = el("h1", "", creator.display_name);
-    if (creator.is_admin && creator.handle?.toLowerCase() === "rswaqar") nameHeading.append(createOfficialBadge());
+    if (creator.is_owner) nameHeading.append(createOfficialBadge(creator));
     hero.append(nameHeading);
     hero.append(el("p", "profile-handle", "@" + creator.handle));
     if (creator.is_admin) hero.append(el("span", "admin-role-tag admin-role-tag-premium", "✦ ADMIN"));
