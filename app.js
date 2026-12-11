@@ -46,7 +46,7 @@ async function applyPublishedHomeContent() {
     const description=document.getElementById("cmsHeroDescription");
     const button=document.getElementById("cmsHeroButton");
     const image=document.getElementById("cmsHeroImage");
-    if(title&&content.hero_title)title.textContent=content.hero_title;
+    const renderAccentTitle=(element,value,tag)=>{\n      const lines=String(value).split(/\\r?\\n/);\n      element.replaceChildren();\n      if(lines.length===1){element.textContent=lines[0];return}\n      element.append(document.createTextNode(lines.shift()),document.createElement("br"));\n      const accent=document.createElement(tag);accent.textContent=lines.join(" ");element.append(accent);\n    };\n    if(title&&content.hero_title)renderAccentTitle(title,content.hero_title,"em");
     if(description&&typeof content.hero_description==="string")description.textContent=content.hero_description;
     if(button&&content.button_label){
       const arrow=button.querySelector("b");
@@ -70,7 +70,7 @@ async function applyPublishedHomeContent() {
       setText("cmsLibraryTitle",sections.library?.title);
       setText("cmsLibraryDescription",sections.library?.description);
       setText("cmsAboutKicker",sections.about?.kicker);
-      setText("cmsAboutTitle",sections.about?.title);
+      const aboutTitle=document.getElementById("cmsAboutTitle");\n      if(aboutTitle&&typeof sections.about?.title==="string")renderAccentTitle(aboutTitle,sections.about.title,"span");
       setText("cmsAboutDescription",sections.about?.description);
       const root=document.getElementById("homeView");
       const nodes=new Map(Array.from(root.querySelectorAll("[data-cms-section]")).map(el=>[el.dataset.cmsSection,el]));
