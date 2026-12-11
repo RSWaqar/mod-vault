@@ -1,7 +1,7 @@
 import { supabase } from "./supabase-client.js";
 const root = document.getElementById("authorDirectory");
 const { data: creators, error } = await supabase.from("author_directory")
-  .select("id,handle,display_name,bio,avatar_url,is_admin,created_at").order("display_name");
+  .select("id,handle,display_name,bio,avatar_url,is_admin,is_verified,created_at").order("display_name");
 root.replaceChildren();
 if (error) {
   const p = document.createElement("p"); p.className = "admin-muted";
@@ -27,6 +27,10 @@ if (error) {
     if (creator.is_admin) {
       const badge = document.createElement("span"); badge.className = "admin-role-tag admin-role-tag-premium";
       badge.textContent = "✦ ADMIN"; card.append(badge);
+    }
+    if (creator.is_verified) {
+      const verified = document.createElement("span"); verified.className = "verified-creator-tag";
+      verified.textContent = "✓ VERIFIED CREATOR"; card.append(verified);
     }
     card.append(bio, count); root.append(card);
   }
