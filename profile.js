@@ -6,7 +6,7 @@ function fail(message) { root.replaceChildren(el("p", "admin-muted", message)); 
 if (!handle) fail("No creator handle was provided.");
 else {
   const { data: creator, error } = await supabase.from("author_directory")
-    .select("id,handle,display_name,bio,is_admin,created_at")
+    .select("id,handle,display_name,bio,is_admin,is_verified,created_at")
     .eq("handle", handle).maybeSingle();
   if (error) fail("Could not load this creator profile: " + error.message);
   else if (!creator) fail("This creator profile does not exist or is private.");
@@ -16,6 +16,7 @@ else {
     hero.append(el("h1", "", creator.display_name));
     hero.append(el("p", "profile-handle", "@" + creator.handle));
     if (creator.is_admin) hero.append(el("span", "admin-role-tag admin-role-tag-premium", "✦ ADMIN"));
+    if (creator.is_verified) hero.append(el("span", "verified-creator-tag", "✓ VERIFIED CREATOR"));
     if (creator.bio) hero.append(el("p", "profile-bio", creator.bio));
     hero.append(el("p", "admin-muted", "Member since " + new Date(creator.created_at).toLocaleDateString()));
     const section = el("section", "profile-mods");
