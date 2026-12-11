@@ -25,7 +25,7 @@ const relativeFiles = new Set(allFiles.map(file => path.relative(root, file).spl
 for (const file of htmlFiles) {
   const html = await readFile(file, "utf8");
   const name = path.relative(root, file);
-  const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]);
+  const ids = [...html.matchAll(/\sid=["']([^"']+)["']/g)].map(match => match[1]);
   const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
   for (const id of new Set(duplicates)) errors.push(`${name}: duplicate id "${id}"`);
 
@@ -67,7 +67,7 @@ for (const file of htmlFiles) {
 
 const adminJs = await readFile(path.join(root, "admin.js"), "utf8");
 const adminHtml = await readFile(path.join(root, "admin.html"), "utf8");
-const adminIds = new Set([...adminHtml.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
+const adminIds = new Set([...adminHtml.matchAll(/\sid=["']([^"']+)["']/g)].map(match => match[1]));
 for (const match of adminJs.matchAll(/\$\(["']([^"']+)["']\)/g)) {
   if (!adminIds.has(match[1])) errors.push(`admin.js: missing DOM element "${match[1]}"`);
 }
