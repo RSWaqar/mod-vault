@@ -468,7 +468,7 @@ function studioTab(name) {
 document.querySelectorAll("[data-studio-tab]").forEach(button => button.addEventListener("click", () => {
   studioTab(button.dataset.studioTab);
   if (button.dataset.studioTab === "media") loadMediaLibrary().catch(e => say("mediaMessage",e.message));
-  if (button.dataset.studioTab === "settings") loadSiteSettings().catch(e => say("siteSettingsMessage",e.message));
+  if (button.dataset.studioTab === "settings") loadSiteSettings().catch(e => {say("navigationSettingsMessage",e.message);say("appearanceSettingsMessage",e.message)});
   if (button.dataset.studioTab === "builder") renderBuilderPreview();
   if (button.dataset.studioTab === "history") loadRevisions().catch(e => say("homeMessage",e.message));
 }));
@@ -530,42 +530,65 @@ function getNavigationPayload(){
 function getAppearancePayload(){
   return {accent:["red","blue","purple","green","amber"].includes($("appearanceAccent").value)?$("appearanceAccent").value:"red",corners:$("appearanceCorners").value==="soft"?"soft":"square"};
 }
-async function saveSiteSettingsDraft(){
-  await checkStudioAccess();
-  const {data:{user}}=await supabase.auth.getUser();
-  const values={navigation:getNavigationPayload(),appearance:getAppearancePayload()};
-  for(const [setting_key,value] of Object.entries(values)){
-    const {error}=await supabase.from("site_setting_drafts").upsert({setting_key,value,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"setting_key"});
-    if(error)throw error;
-  }
-  say("siteSettingsMessage","Settings draft saved. Public pages remain unchanged.");
+async function saveSiteSettingDraft(settingKey,value,messageId){
+ await checkStudioAccess();
+ const {data:{user}}=await supabase.auth.getUser();
+ const {error}=await supabase.from("site_setting_drafts").upsert({
+  setting_key:settingKey,value,updated_by:user.id,updated_at:new Date().toISOString()
+ },{onConflict:"setting_key"});
+ if(error)throw error;
+ say(messageId,"Draft saved. Public settings remain unchanged.");
 }
-$("saveSiteSettingsDraft").addEventListener("click",async()=>{
-  const b=$("saveSiteSettingsDraft");b.disabled=true;
-  try{await saveSiteSettingsDraft()}catch(e){say("siteSettingsMessage",e.message||"Could not save settings draft.")}finally{b.disabled=false}
+async function publishSiteSetting(settingKey,value,messageId){
+ await checkStudioAccess();
+ const {data:{user}}=await supabase.auth.getUser();
+ const draft=await supabase.from("site_setting_drafts").upsert({
+  setting_key:settingKey,value,updated_by:user.id,updated_at:new Date().toISOString()
+ },{onConflict:"setting_key"});
+ if(draft.error)throw draft.error;
+ const previous=await supabase.from("site_settings").select("*").eq("setting_key",settingKey).maybeSingle();
+ if(previous.error)throw previous.error;
+ if(previous.data){
+  const revision=await supabase.from("site_content_revisions").insert({
+   entity_type:"setting",entity_key:settingKey,snapshot:previous.data,created_by:user.id
+  });
+  if(revision.error)throw revision.error;
+ }
+ const saved=await supabase.from("site_settings").upsert({
+  setting_key:settingKey,value,updated_at:new Date().toISOString()
+ },{onConflict:"setting_key"});
+ if(saved.error)throw saved.error;
+ const removed=await supabase.from("site_setting_drafts").delete().eq("setting_key",settingKey);
+ if(removed.error)throw removed.error;
+ say(messageId,settingKey==="navigation"?"Navigation settings published. Refresh the public site to see the changes.":"Appearance settings published. Refresh the public site to see the changes.");
+}
+$("saveNavigationDraft").addEventListener("click",async()=>{
+ const b=$("saveNavigationDraft");b.disabled=true;
+ try{await saveSiteSettingDraft("navigation",getNavigationPayload(),"navigationSettingsMessage")}
+ catch(e){say("navigationSettingsMessage",e.message||"Could not save navigation draft.")}
+ finally{b.disabled=false}
 });
-$("publishSiteSettings").addEventListener("click",async()=>{
-  const b=$("publishSiteSettings");
-  if(!confirm("Publish navigation and appearance settings to the public website?"))return;
-  b.disabled=true;
-  try{
-    await saveSiteSettingsDraft();
-    const {data:{user}}=await supabase.auth.getUser();
-    const values={navigation:getNavigationPayload(),appearance:getAppearancePayload()};
-    for(const [setting_key,value] of Object.entries(values)){
-      const previous=await supabase.from("site_settings").select("*").eq("setting_key",setting_key).maybeSingle();
-      if(previous.error)throw previous.error;
-      if(previous.data){
-        const revision=await supabase.from("site_content_revisions").insert({entity_type:"setting",entity_key:setting_key,snapshot:previous.data,created_by:user.id});
-        if(revision.error)throw revision.error;
-      }
-      const saved=await supabase.from("site_settings").upsert({setting_key,value,updated_at:new Date().toISOString()},{onConflict:"setting_key"});
-      if(saved.error)throw saved.error;
-      const removed=await supabase.from("site_setting_drafts").delete().eq("setting_key",setting_key);
-      if(removed.error)throw removed.error;
-    }
-    say("siteSettingsMessage","Navigation and appearance settings published. Refresh the public site to see them.");
-  }catch(e){say("siteSettingsMessage",e.message||"Could not publish settings.")}finally{b.disabled=false}
+$("publishNavigation").addEventListener("click",async()=>{
+ const b=$("publishNavigation");
+ if(!confirm("Publish the navigation labels, visibility and order?"))return;
+ b.disabled=true;
+ try{await publishSiteSetting("navigation",getNavigationPayload(),"navigationSettingsMessage")}
+ catch(e){say("navigationSettingsMessage",e.message||"Could not publish navigation settings.")}
+ finally{b.disabled=false}
+});
+$("saveAppearanceDraft").addEventListener("click",async()=>{
+ const b=$("saveAppearanceDraft");b.disabled=true;
+ try{await saveSiteSettingDraft("appearance",getAppearancePayload(),"appearanceSettingsMessage")}
+ catch(e){say("appearanceSettingsMessage",e.message||"Could not save appearance draft.")}
+ finally{b.disabled=false}
+});
+$("publishAppearance").addEventListener("click",async()=>{
+ const b=$("publishAppearance");
+ if(!confirm("Publish the accent colour and corner style?"))return;
+ b.disabled=true;
+ try{await publishSiteSetting("appearance",getAppearancePayload(),"appearanceSettingsMessage")}
+ catch(e){say("appearanceSettingsMessage",e.message||"Could not publish appearance settings.")}
+ finally{b.disabled=false}
 });
 const builderDefaults={
   hero:{visible:true,order:1,title:"BUILD YOUR OWN WORLD.",description:"Find ready-to-use modpacks with organised load orders, version details, dependencies and clear installation guides.",button:"EXPLORE THE LIBRARY"},
