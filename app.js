@@ -1,5 +1,30 @@
 import { supabase } from "./supabase-client.js";
 
+
+async function applyPublishedHomeContent() {
+  try {
+    const {data,error}=await supabase.from("site_pages").select("content").eq("slug","home").maybeSingle();
+    if(error)throw error;
+    const content=data?.content;
+    if(!content)return;
+    const title=document.getElementById("cmsHeroTitle");
+    const description=document.getElementById("cmsHeroDescription");
+    const button=document.getElementById("cmsHeroButton");
+    const image=document.getElementById("cmsHeroImage");
+    if(title && content.hero_title) title.textContent=content.hero_title;
+    if(description && typeof content.hero_description==="string") description.textContent=content.hero_description;
+    if(button && content.button_label) {
+      const arrow=button.querySelector("b");
+      button.textContent=content.button_label+" ";
+      if(arrow)button.append(arrow);
+    }
+    if(image && content.hero_image_url) image.src=content.hero_image_url;
+  } catch(error) {
+    console.warn("MOD VAULT homepage CMS content could not be loaded. Existing static content remains active.",error);
+  }
+}
+applyPublishedHomeContent();
+
 const adminNav = document.getElementById("adminNav");
 async function refreshAdminNav() {
   if (!adminNav) return;
