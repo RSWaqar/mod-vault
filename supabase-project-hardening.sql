@@ -78,3 +78,43 @@ as
 select id,handle,display_name,bio,avatar_url,created_at,is_admin,is_verified
 from public.author_profiles
 where is_public=true;
+
+-- Keep the legacy RSW collection tables available for public read-only fallback.
+revoke insert, update, delete on table public.collections, public.collection_entries from anon, authenticated;
+drop policy if exists collections_admin_manage on public.collections;
+drop policy if exists collection_entries_admin_manage on public.collection_entries;
+
+-- Retired individual-mod tables remain inaccessible and no longer have admin write policies.
+drop policy if exists mods_admin_manage on public.mods;
+drop policy if exists author_submissions_admin_manage on public.author_submissions;
+
+-- Separate CMS read policies from admin write policies to avoid duplicate permissive SELECT checks.
+drop policy if exists site_pages_admin_manage on public.site_pages;
+drop policy if exists site_pages_admin_insert on public.site_pages;
+drop policy if exists site_pages_admin_update on public.site_pages;
+drop policy if exists site_pages_admin_delete on public.site_pages;
+create policy site_pages_admin_insert on public.site_pages
+  for insert to authenticated
+  with check ((select public.is_mod_vault_admin_unlocked()));
+create policy site_pages_admin_update on public.site_pages
+  for update to authenticated
+  using ((select public.is_mod_vault_admin_unlocked()))
+  with check ((select public.is_mod_vault_admin_unlocked()));
+create policy site_pages_admin_delete on public.site_pages
+  for delete to authenticated
+  using ((select public.is_mod_vault_admin_unlocked()));
+
+drop policy if exists site_settings_admin_manage on public.site_settings;
+drop policy if exists site_settings_admin_insert on public.site_settings;
+drop policy if exists site_settings_admin_update on public.site_settings;
+drop policy if exists site_settings_admin_delete on public.site_settings;
+create policy site_settings_admin_insert on public.site_settings
+  for insert to authenticated
+  with check ((select public.is_mod_vault_admin_unlocked()));
+create policy site_settings_admin_update on public.site_settings
+  for update to authenticated
+  using ((select public.is_mod_vault_admin_unlocked()))
+  with check ((select public.is_mod_vault_admin_unlocked()));
+create policy site_settings_admin_delete on public.site_settings
+  for delete to authenticated
+  using ((select public.is_mod_vault_admin_unlocked()));
