@@ -185,9 +185,10 @@
     "group": "Extra Armor, Clothing & Mounts",
     "description": "Expands town and castle civilian wardrobes with noble dresses, tunics and cloaks.",
     "install": "",
-    "nexusId": 3695,
+    "nexusId": null,
     "curator": "@RSWaqar",
-    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory."
+    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
+    "linkStatus": "Nexus page ID was incorrect. Exact page not yet verified."
   },
   {
     "order": 26,
@@ -205,9 +206,10 @@
     "group": "Extra Armor, Clothing & Mounts",
     "description": "Adds physics-draped fur pelts, mantles and knight capes to armor shoulder slots.",
     "install": "",
-    "nexusId": 3505,
+    "nexusId": null,
     "curator": "@RSWaqar",
-    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory."
+    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
+    "linkStatus": "Nexus page ID was incorrect. Exact page not yet verified."
   },
   {
     "order": 28,
@@ -215,9 +217,10 @@
     "group": "Body Mesh, Hair & Character Customization",
     "description": "Female body mesh framework.",
     "install": "Install the main female body mesh framework. Leave out competing body mesh frameworks.",
-    "nexusId": 4193,
+    "nexusId": null,
     "curator": "@RSWaqar",
-    "compatibility": "Cosmetic body-mesh, hair and character-customisation tools. The pack keeps vanilla army troop compositions unchanged. Do not add competing body-mesh frameworks."
+    "compatibility": "Cosmetic body-mesh, hair and character-customisation tools. The pack keeps vanilla army troop compositions unchanged. Do not add competing body-mesh frameworks.",
+    "linkStatus": "Nexus page ID was incorrect. Exact page not yet verified."
   },
   {
     "order": 29,
@@ -265,7 +268,7 @@
     "group": "Graphics, Lighting & Battlefield Atmosphere",
     "description": "Adds dynamic point-lighting and ember trails to flaming arrows during night battles and sieges.",
     "install": "",
-    "nexusId": 1778,
+    "nexusId": 3303,
     "curator": "@RSWaqar",
     "compatibility": "Visual and lighting additions. The pack does not intend to change combat rules or AI behaviour. Dro's Lighting Improvements should use no optional ReShade preset."
   },
@@ -315,7 +318,7 @@
     "group": "Diplomacy, Politics & Kingdom Overhauls",
     "description": "Adds Loyalist, Separatist and Pretender factions, coup plots and structured civil wars over succession or unpopular laws.",
     "install": "",
-    "nexusId": 11066,
+    "nexusId": 10609,
     "curator": "@RSWaqar",
     "compatibility": "Political and kingdom systems. Keep this stack to Diplomacy, Separatism, Bellum Civile and Fourberie. Apply the required Diplomacy and Separatism MCM settings listed in the pack guide."
   },
