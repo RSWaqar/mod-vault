@@ -240,6 +240,185 @@ async function applyRswRebuiltPdfAudit(button) {
   }
 }
 
+
+/* Admin Studio CMS */
+let cropSourceImage = null;
+let cropSourceName = "";
+let cropSourceType = "image/jpeg";
+let cropObjectUrl = null;
+
+function studioTab(name) {
+  document.querySelectorAll("[data-studio-tab]").forEach(button => button.classList.toggle("active", button.dataset.studioTab === name));
+  document.querySelectorAll(".studio-view").forEach(panel => {
+    const active = panel.id === ({home:"studioHome",media:"studioMedia",history:"studioHistory"}[name]);
+    panel.hidden = !active;
+    panel.classList.toggle("active", active);
+  });
+}
+document.querySelectorAll("[data-studio-tab]").forEach(button => button.addEventListener("click", () => {
+  studioTab(button.dataset.studioTab);
+  if (button.dataset.studioTab === "media") loadMediaLibrary().catch(e => say("mediaMessage",e.message));
+  if (button.dataset.studioTab === "history") loadRevisions().catch(e => say("homeMessage",e.message));
+}));
+function updateHomePreview() {
+  $("homePreviewTitle").textContent = $("homeTitle").value || "MOD VAULT";
+  $("homePreviewDescription").textContent = $("homeDescription").value || "Homepage introduction preview.";
+  $("homePreviewButton").textContent = $("homeButton").value || "EXPLORE LIBRARY";
+  const url = $("homeImage").value.trim();
+  const img = $("homePreviewImage");
+  if (url) { img.src = url; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
+}
+["homeTitle","homeDescription","homeButton","homeImage"].forEach(id => $(id).addEventListener("input",updateHomePreview));
+async function checkStudioAccess() {
+  const {data,error}=await supabase.rpc("is_mod_vault_admin_unlocked");
+  if(error) throw error;
+  if(!data) throw new Error("Admin unlock expired. Unlock Admin Control again.");
+}
+async function loadHomeDraft() {
+  await checkStudioAccess();
+  const {data,error}=await supabase.from("site_page_drafts").select("title,content").eq("page_slug","home").maybeSingle();
+  if(error) throw error;
+  let record=data;
+  if(!record) {
+    const published=await supabase.from("site_pages").select("title,content").eq("slug","home").maybeSingle();
+    if(published.error) throw published.error;
+    record=published.data;
+  }
+  const content=record?.content || {};
+  $("homeTitle").value=content.hero_title || record?.title || "MOD VAULT";
+  $("homeDescription").value=content.hero_description || "";
+  $("homeButton").value=content.button_label || "EXPLORE LIBRARY";
+  $("homeImage").value=content.hero_image_url || "";
+  updateHomePreview();
+}
+function getHomePayload() {
+  return {title:$("homeTitle").value.trim() || "MOD VAULT",content:{
+    hero_title:$("homeTitle").value.trim(),
+    hero_description:$("homeDescription").value.trim(),
+    button_label:$("homeButton").value.trim(),
+    hero_image_url:$("homeImage").value.trim()
+  }};
+}
+async function saveHomeDraft() {
+  await checkStudioAccess();
+  const {data:{user}}=await supabase.auth.getUser();
+  const payload=getHomePayload();
+  const {error}=await supabase.from("site_page_drafts").upsert({
+    page_slug:"home",title:payload.title,content:payload.content,created_by:user.id,updated_by:user.id,updated_at:new Date().toISOString()
+  },{onConflict:"page_slug"});
+  if(error) throw error;
+  say("homeMessage","Homepage draft saved. It is not public yet.");
+}
+$("saveHomeDraft").addEventListener("click",async()=>{
+  const b=$("saveHomeDraft");b.disabled=true;
+  try{await saveHomeDraft()}catch(e){say("homeMessage",e.message||"Could not save draft.")}finally{b.disabled=false}
+});
+$("publishHome").addEventListener("click",async()=>{
+  const b=$("publishHome");if(!confirm("Publish these homepage fields to the CMS? The existing public website layout will not be changed by this action."))return;
+  b.disabled=true;
+  try{
+    await checkStudioAccess();
+    await saveHomeDraft();
+    const {data:{user}}=await supabase.auth.getUser();
+    const previous=await supabase.from("site_pages").select("*").eq("slug","home").maybeSingle();
+    if(previous.error)throw previous.error;
+    if(previous.data){
+      const rev=await supabase.from("site_content_revisions").insert({entity_type:"page",entity_key:"home",snapshot:previous.data,created_by:user.id});
+      if(rev.error)throw rev.error;
+    }
+    const payload=getHomePayload();
+    const {error}=await supabase.from("site_pages").upsert({
+      slug:"home",title:payload.title,content:payload.content,version:(previous.data?.version||0)+1,published_at:new Date().toISOString(),updated_at:new Date().toISOString()
+    },{onConflict:"slug"});
+    if(error)throw error;
+    const del=await supabase.from("site_page_drafts").delete().eq("page_slug","home");
+    if(del.error)throw del.error;
+    say("homeMessage","Homepage content published to Supabase. The public website still needs its CMS reader integration before these fields appear live.");
+  }catch(e){say("homeMessage",e.message||"Could not publish homepage content.")}finally{b.disabled=false}
+});
+function drawCrop() {
+  if(!cropSourceImage)return;
+  const canvas=$("cropCanvas"),ctx=canvas.getContext("2d");
+  const ratio=$("cropRatio").value;
+  let targetW=960,targetH=540;
+  if(ratio==="1:1"){targetW=700;targetH=700}
+  if(ratio==="4:3"){targetW=900;targetH=675}
+  if(ratio==="3:4"){targetW=540;targetH=720}
+  if(ratio==="original"){targetW=960;targetH=Math.max(1,Math.round(960*cropSourceImage.height/cropSourceImage.width))}
+  canvas.width=targetW;canvas.height=targetH;
+  const zoom=Number($("cropZoom").value||1);
+  const scale=Math.max(targetW/cropSourceImage.width,targetH/cropSourceImage.height)*zoom;
+  const sw=targetW/scale,sh=targetH/scale;
+  const sx=(cropSourceImage.width-sw)/2,sy=(cropSourceImage.height-sh)/2;
+  ctx.clearRect(0,0,targetW,targetH);
+  ctx.drawImage(cropSourceImage,sx,sy,sw,sh,0,0,targetW,targetH);
+  const preview=$("cropPreview");preview.src=canvas.toDataURL("image/jpeg",.92);preview.hidden=false;
+}
+$("mediaFile").addEventListener("change",()=>{
+  const file=$("mediaFile").files?.[0];if(!file)return;
+  if(file.size>10*1024*1024){say("mediaMessage","Image exceeds the 10 MB limit.");$("uploadMedia").disabled=true;return}
+  if(!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)){say("mediaMessage","Choose a JPG, PNG, WebP or AVIF image.");$("uploadMedia").disabled=true;return}
+  if(cropObjectUrl)URL.revokeObjectURL(cropObjectUrl);
+  cropObjectUrl=URL.createObjectURL(file);cropSourceName=file.name;cropSourceType=file.type;
+  const img=new Image();
+  img.onload=()=>{cropSourceImage=img;$("cropZoom").value="1";drawCrop();$("uploadMedia").disabled=false;say("mediaMessage","Crop preview ready.")};
+  img.onerror=()=>say("mediaMessage","Could not read this image.");
+  img.src=cropObjectUrl;
+});
+$("cropRatio").addEventListener("change",drawCrop);
+$("cropZoom").addEventListener("input",drawCrop);
+$("uploadMedia").addEventListener("click",async()=>{
+  const b=$("uploadMedia");if(!cropSourceImage)return;
+  b.disabled=true;
+  try{
+    await checkStudioAccess();
+    const canvas=$("cropCanvas");
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.9));
+    if(!blob)throw new Error("Could not process the cropped image.");
+    const {data:{user}}=await supabase.auth.getUser();
+    const safeName=cropSourceName.replace(/[^a-zA-Z0-9._-]/g,"-").replace(/\.[^.]+$/,"").slice(0,70)||"image";
+    const path=user.id+"/"+Date.now()+"-"+safeName+".jpg";
+    const {data:uploaded,error:uploadError}=await supabase.storage.from("mod-vault-media").upload(path,blob,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+    if(uploadError)throw uploadError;
+    const {data:urlData}=supabase.storage.from("mod-vault-media").getPublicUrl(uploaded.path);
+    const {error:metaError}=await supabase.from("site_media_assets").insert({
+      bucket_id:"mod-vault-media",storage_path:uploaded.path,file_name:safeName+".jpg",mime_type:"image/jpeg",byte_size:blob.size,alt_text:$("mediaAlt").value.trim(),uploaded_by:user.id
+    });
+    if(metaError)throw metaError;
+    say("mediaMessage","Image uploaded. Copy its public URL into a page image field.");
+    $("homeImage").value=urlData.publicUrl;updateHomePreview();
+    await loadMediaLibrary();
+  }catch(e){say("mediaMessage",e.message||"Image upload failed.")}finally{b.disabled=false}
+});
+async function loadMediaLibrary(){
+  await checkStudioAccess();
+  const {data,error}=await supabase.from("site_media_assets").select("id,storage_path,file_name,alt_text,created_at").is("deleted_at",null).order("created_at",{ascending:false}).limit(60);
+  if(error)throw error;
+  const root=$("mediaLibrary");root.replaceChildren();
+  for(const item of data||[]){
+    const {data:url}=supabase.storage.from("mod-vault-media").getPublicUrl(item.storage_path);
+    const card=document.createElement("article");card.className="media-item";
+    const img=document.createElement("img");img.src=url.publicUrl;img.alt=item.alt_text||item.file_name;img.loading="lazy";
+    const name=document.createElement("p");name.textContent=item.file_name;
+    const use=document.createElement("button");use.type="button";use.className="admin-quiet";use.textContent="USE IMAGE URL";
+    use.addEventListener("click",()=>{$("homeImage").value=url.publicUrl;updateHomePreview();studioTab("home")});
+    card.append(img,name,use);root.append(card);
+  }
+  if(!data?.length)root.textContent="No images uploaded yet.";
+}
+async function loadRevisions(){
+  await checkStudioAccess();
+  const {data,error}=await supabase.from("site_content_revisions").select("id,entity_key,created_at,snapshot").eq("entity_type","page").order("created_at",{ascending:false}).limit(30);
+  if(error)throw error;
+  const root=$("revisionList");root.replaceChildren();
+  for(const item of data||[]){
+    const row=document.createElement("div");row.className="revision-item";
+    row.textContent="Homepage · "+new Date(item.created_at).toLocaleString()+" · Previous version";
+    root.append(row);
+  }
+  if(!data?.length)root.textContent="No published revisions yet.";
+}
+
 $("refresh").addEventListener("click", () => loadPacks().catch(e => say("dashboardMessage", e.message)));
 $("applyRswPdfAudit").addEventListener("click", () => {
   if (!window.confirm("Apply the PDF audit to RSW REBUILT? This updates its published guide and the 42 existing entries without changing their order or links.")) return;
