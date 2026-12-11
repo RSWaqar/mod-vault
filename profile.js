@@ -1,4 +1,6 @@
-import { createOfficialBadge } from "./verified-badge.js";
+import { createOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
+
+startOwnerMentionBadges(supabase);
 import { supabase } from "./supabase-client.js";
 const root = document.getElementById("profileContent");
 const handle = new URLSearchParams(location.search).get("handle");
