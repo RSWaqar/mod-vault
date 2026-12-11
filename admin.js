@@ -12,6 +12,9 @@ async function loadPacks() {
     .select("id,title,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,status,reviewer_note,created_at,creator_profile_id,author_profiles(handle,display_name)")
     .order("created_at", { ascending: false });
   if (error) throw error;
+  adminPackCache = data || [];
+  renderGameManager();
+  renderPackManager();
   const pending = data.filter(pack => pack.status === "pending");
   $("pendingCount").textContent = pending.length;
   $("publishedCount").textContent = data.filter(pack => pack.status === "published").length;
@@ -102,6 +105,137 @@ async function loadPacks() {
     root.append(card);
   }
 }
+
+/* Visual game and modpack management */
+let adminPackCache=[];
+let editingEntries=[];
+function managerNode(tag,cls,value){const el=document.createElement(tag);if(cls)el.className=cls;if(value!==undefined)el.textContent=value;return el;}
+function renderGameManager(){
+ const root=$("gameManagerList");root.replaceChildren();
+ const games=[...new Map(adminPackCache.map(p=>[p.game_title,p])).values()].sort((a,b)=>a.game_title.localeCompare(b.game_title));
+ if(!games.length){root.append(managerNode("p","admin-muted","No games have modpacks yet."));return;}
+ for(const game of games){
+  const related=adminPackCache.filter(p=>p.game_title===game.game_title);
+  const card=managerNode("article","submission-card");
+  card.append(managerNode("h3","",game.game_title));
+  card.append(managerNode("p","submission-meta",related.length+" modpack(s) · "+related.filter(p=>p.status==="published").length+" published"));
+  const names=managerNode("p","admin-muted",related.map(p=>p.title+" ["+p.status+"]").join(" · "));
+  card.append(names);root.append(card);
+ }
+}
+function renderPackManager(){
+ const root=$("packManagerList");root.replaceChildren();
+ if(!adminPackCache.length){root.append(managerNode("p","admin-muted","No modpacks found."));return;}
+ for(const pack of adminPackCache){
+  const card=managerNode("article","submission-card");
+  card.append(managerNode("div","submission-status",pack.status.toUpperCase()),managerNode("h3","",pack.title));
+  card.append(managerNode("p","submission-meta",pack.game_title+" · "+(pack.game_version||"Version not set")+" · "+(pack.author_profiles?.handle?"@"+pack.author_profiles.handle:"Creator unknown")));
+  const actions=managerNode("div","review-actions");
+  const edit=managerNode("button","","EDIT PACK & LOAD ORDER");edit.type="button";edit.addEventListener("click",()=>openPackEditor(pack));
+  actions.append(edit);card.append(actions);root.append(card);
+ }
+}
+function openPackEditor(pack){
+ $("packEditor").classList.remove("hidden");
+ $("packEditorHeading").textContent="EDIT · "+pack.title;
+ $("editPackId").value=pack.id;
+ $("editPackTitle").value=pack.title||"";
+ $("editPackGame").value=pack.game_title||"";
+ $("editPackDomain").value=pack.game_domain||"";
+ $("editPackVersion").value=pack.game_version||"";
+ $("editPackDlc").value=Array.isArray(pack.dlc)?pack.dlc.join(", "):pack.dlc||"";
+ $("editPackSummary").value=pack.summary||"";
+ $("editPackDescription").value=pack.description||"";
+ $("editPackCompatibility").value=pack.compatibility_notes||"";
+ $("editPackInstallation").value=pack.installation_guide||"";
+ $("editPackTroubleshooting").value=pack.troubleshooting||"";
+ $("editPackStatus").value=pack.status||"draft";
+ $("entryEditForm").classList.add("hidden");
+ say("packEditorMessage","");
+ $("packEditor").scrollIntoView({behavior:"smooth",block:"start"});
+ loadEntryManager(pack.id).catch(e=>say("packEditorMessage",e.message));
+}
+async function loadEntryManager(packId){
+ const {data,error}=await supabase.from("modpack_entries").select("*").eq("modpack_id",packId).order("position");
+ if(error)throw error;
+ editingEntries=data||[];
+ const root=$("entryManagerList");root.replaceChildren();
+ if(!editingEntries.length){root.append(managerNode("p","admin-muted","No entries. Add the first load-order entry."));return;}
+ editingEntries.forEach(entry=>{
+  const row=managerNode("div","entry-manager-row");
+  const copy=managerNode("div","");
+  copy.append(managerNode("strong","",String(entry.position).padStart(2,"0")+". "+entry.title));
+  copy.append(managerNode("small","",entry.group_name+" · "+entry.entry_type+(entry.nexus_mod_id?" · Nexus #"+entry.nexus_mod_id:"")));
+  const actions=managerNode("div","entry-manager-actions");
+  const edit=managerNode("button","admin-quiet","EDIT");edit.type="button";edit.addEventListener("click",()=>fillEntryEditor(entry));
+  const up=managerNode("button","admin-quiet","↑");up.type="button";up.disabled=entry.position===Math.min(...editingEntries.map(x=>x.position));up.addEventListener("click",()=>moveManagedEntry(entry,-1));
+  const down=managerNode("button","admin-quiet","↓");down.type="button";down.disabled=entry.position===Math.max(...editingEntries.map(x=>x.position));down.addEventListener("click",()=>moveManagedEntry(entry,1));
+  const del=managerNode("button","admin-quiet","DELETE");del.type="button";del.addEventListener("click",()=>deleteManagedEntry(entry));
+  actions.append(edit,up,down,del);row.append(copy,actions);root.append(row);
+ });
+}
+function fillEntryEditor(entry=null){
+ $("entryEditForm").classList.remove("hidden");
+ $("editEntryId").value=entry?.id||"";
+ $("editEntryPosition").value=entry?.position??(editingEntries.length?Math.max(...editingEntries.map(x=>x.position))+1:1);
+ $("editEntryTitle").value=entry?.title||"";
+ $("editEntryGroup").value=entry?.group_name||"General";
+ $("editEntryType").value=entry?.entry_type||"nexus_mod";
+ $("editEntryDomain").value=entry?.nexus_game_domain||"";
+ $("editEntryNexusId").value=entry?.nexus_mod_id||"";
+ $("editEntryUrl").value=entry?.source_url||"";
+ $("editEntryInstall").value=entry?.install_note||"";
+ $("editEntryCompatibility").value=entry?.compatibility_note||"";
+ $("editEntryOptional").checked=!!entry?.optional;
+}
+async function moveManagedEntry(entry,delta){
+ try{
+  const sorted=[...editingEntries].sort((a,b)=>a.position-b.position);
+  const index=sorted.findIndex(x=>x.id===entry.id),other=sorted[index+delta];if(!other)return;
+  const temporary=sorted.length+10000;
+  let r=await supabase.from("modpack_entries").update({position:temporary}).eq("id",entry.id);if(r.error)throw r.error;
+  r=await supabase.from("modpack_entries").update({position:entry.position}).eq("id",other.id);if(r.error)throw r.error;
+  r=await supabase.from("modpack_entries").update({position:other.position}).eq("id",entry.id);if(r.error)throw r.error;
+  await loadEntryManager($("editPackId").value);
+ }catch(e){say("packEditorMessage",e.message||"Could not reorder entry.");}
+}
+async function deleteManagedEntry(entry){
+ if(!confirm("Delete "+entry.title+" from this modpack?"))return;
+ try{
+  const {error}=await supabase.from("modpack_entries").delete().eq("id",entry.id);if(error)throw error;
+  const {data,error:readError}=await supabase.from("modpack_entries").select("id,position").eq("modpack_id",$("editPackId").value).order("position");
+  if(readError)throw readError;
+  for(let i=0;i<data.length;i++){const u=await supabase.from("modpack_entries").update({position:20000+i}).eq("id",data[i].id);if(u.error)throw u.error;}
+  for(let i=0;i<data.length;i++){const u=await supabase.from("modpack_entries").update({position:i+1}).eq("id",data[i].id);if(u.error)throw u.error;}
+  await loadEntryManager($("editPackId").value);
+ }catch(e){say("packEditorMessage",e.message||"Could not delete entry.");}
+}
+$("packEditForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("packEditForm").querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  const id=$("editPackId").value;
+  const update={title:$("editPackTitle").value.trim(),game_title:$("editPackGame").value.trim(),game_domain:$("editPackDomain").value.trim()||null,game_version:$("editPackVersion").value.trim(),dlc:$("editPackDlc").value.split(",").map(x=>x.trim()).filter(Boolean),summary:$("editPackSummary").value.trim(),description:$("editPackDescription").value.trim(),compatibility_notes:$("editPackCompatibility").value.trim(),installation_guide:$("editPackInstallation").value.trim(),troubleshooting:$("editPackTroubleshooting").value.trim(),status:$("editPackStatus").value,updated_at:new Date().toISOString()};
+  const {error}=await supabase.from("modpacks").update(update).eq("id",id);if(error)throw error;
+  say("packEditorMessage","Modpack saved.");await loadPacks();
+ }catch(e){say("packEditorMessage",e.message||"Could not save modpack.");}finally{button.disabled=false;}
+});
+$("addEntryToggle").addEventListener("click",()=>fillEntryEditor());
+$("cancelEntryEdit").addEventListener("click",()=>$("entryEditForm").classList.add("hidden"));
+$("entryEditForm").addEventListener("submit",async event=>{
+ event.preventDefault();const button=$("entryEditForm").querySelector('button[type="submit"]');button.disabled=true;
+ try{
+  const type=$("editEntryType").value,domain=$("editEntryDomain").value.trim(),nexusId=Number($("editEntryNexusId").value)||null;
+  if(type==="nexus_mod"&&(!domain||!nexusId))throw new Error("Nexus entries need a game domain and mod ID.");
+  const payload={modpack_id:$("editPackId").value,position:Number($("editEntryPosition").value),title:$("editEntryTitle").value.trim(),group_name:$("editEntryGroup").value.trim(),entry_type:type,nexus_game_domain:type==="nexus_mod"?domain:null,nexus_mod_id:type==="nexus_mod"?nexusId:null,source_url:$("editEntryUrl").value.trim()||null,install_note:$("editEntryInstall").value.trim(),compatibility_note:$("editEntryCompatibility").value.trim(),optional:$("editEntryOptional").checked};
+  const id=$("editEntryId").value;
+  const result=id?await supabase.from("modpack_entries").update(payload).eq("id",id):await supabase.from("modpack_entries").insert(payload);
+  if(result.error)throw result.error;
+  $("entryEditForm").classList.add("hidden");say("packEditorMessage","Load-order entry saved.");await loadEntryManager($("editPackId").value);
+ }catch(e){say("packEditorMessage",e.message||"Could not save entry.");}finally{button.disabled=false;}
+});
+$("closePackEditor").addEventListener("click",()=>$("packEditor").classList.add("hidden"));
+$("refreshGames").addEventListener("click",()=>{renderGameManager();say("dashboardMessage","Game library refreshed.");});
+
 async function reviewPack(pack, status, note, button) {
   button.disabled = true;
   say("dashboardMessage", "Saving review...");
