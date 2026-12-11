@@ -148,3 +148,6 @@
 .mod-full-description{margin-top:12px;padding:10px 12px;border:1px solid rgba(255,255,255,.1);border-radius:6px;background:rgba(255,255,255,.025)}
 .mod-full-description summary{cursor:pointer;color:#e5c27b;font-size:11px;letter-spacing:.08em}
 .mod-full-description p{white-space:pre-line;overflow-wrap:anywhere;line-height:1.7}
+
+/* Admin-published appearance presets. Default settings preserve the existing design. */
+:root[data-corners="soft"] .red-button,:root[data-corners="soft"] .top-home,:root[data-corners="soft"] .game-feature,:root[data-corners="soft"] .pack-feature,:root[data-corners="soft"] .guide-card,:root[data-corners="soft"] .side-panel,:root[data-corners="soft"] .author-note{border-radius:12px}
