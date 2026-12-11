@@ -456,7 +456,7 @@ function updateHomePreview() {
   $("homePreviewButton").textContent = $("homeButton").value || "EXPLORE LIBRARY";
   const url = $("homeImage").value.trim();
   const img = $("homePreviewImage");
-  if (url) { img.src = url; img.hidden = false; } else { img.removeAttribute("src"); img.hidden = true; }
+  if (url) { img.src = url; img.hidden = false; } else { img.src = "assets/images/New%20Project%2095%20%5B39F2875%5D.png"; img.hidden = false; }
 }
 ["homeTitle","homeDescription","homeButton","homeImage"].forEach(id => $(id).addEventListener("input",updateHomePreview));
 async function checkStudioAccess() {
