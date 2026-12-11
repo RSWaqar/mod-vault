@@ -156,3 +156,26 @@
 
 /* CMS homepage section visibility */
 [data-cms-section][hidden]{display:none!important}
+
+/* Public modpack search and discovery */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.directory-search{margin:20px 0 24px;padding:20px;background:linear-gradient(135deg,#171d25,#11161c);border:1px solid #303b48;border-left:3px solid var(--red);min-width:0}
+.directory-search-title h3{font:600 25px var(--display);margin:2px 0 5px}
+.directory-search-title>p:last-child{color:#aab5c0;font-size:11px;line-height:1.6;margin:0 0 14px}
+#directorySearch{display:block;width:100%;min-width:0;padding:14px 15px;background:#0d1218;border:1px solid #3a4653;color:#f2f4f6;font:500 13px Inter,sans-serif;outline:0}
+#directorySearch:focus{border-color:var(--red);box-shadow:0 0 0 2px #f0444f18}
+#directorySearch::placeholder{color:#778491}
+.directory-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:9px}
+.directory-filters label{display:grid;gap:5px;min-width:0}
+.directory-filters label span{font-size:8px;letter-spacing:.12em;color:#9aa6b3;font-weight:800}
+.directory-filters select{width:100%;min-width:0;background:#0d1218;border:1px solid #303b48;color:#e9edf1;padding:10px 8px;font-size:9px}
+.directory-results{margin-top:16px;padding-top:14px;border-top:1px solid #303b48}
+.directory-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;color:#f2f4f6;font-size:9px;letter-spacing:.1em}
+.directory-clear{background:transparent;border:1px solid #45515e;color:#c3cbd4;padding:7px 9px;font-size:8px;font-weight:800;letter-spacing:.08em;cursor:pointer}
+.directory-results-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.directory-result-card{min-width:0;padding:14px;background:#0e1319;border:1px solid #303b48}
+.directory-result-card h3{margin:0 0 7px;font:600 20px var(--display);overflow-wrap:anywhere}
+.directory-result-card p{font-size:10px;line-height:1.65;color:#aab5c0;overflow-wrap:anywhere}
+.directory-result-card p:nth-of-type(1){color:#e0b4b6;font-size:8px;letter-spacing:.05em}
+.directory-open{margin-top:5px;padding:9px 11px;background:#a92d36;border:1px solid #d14a53;color:white;font-size:8px;font-weight:800;letter-spacing:.1em;cursor:pointer}
+@media(max-width:580px){.directory-search{padding:14px;margin:15px 0 20px}.directory-search-title h3{font-size:22px}.directory-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.directory-filters select{font-size:8px;padding:9px 6px}.directory-results-grid{grid-template-columns:minmax(0,1fr)}.directory-result-card{padding:12px}}
