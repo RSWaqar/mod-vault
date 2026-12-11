@@ -177,5 +177,5 @@
 .directory-result-card h3{margin:0 0 7px;font:600 20px var(--display);overflow-wrap:anywhere}
 .directory-result-card p{font-size:10px;line-height:1.65;color:#aab5c0;overflow-wrap:anywhere}
 .directory-result-card p:nth-of-type(1){color:#e0b4b6;font-size:8px;letter-spacing:.05em}
-.directory-open{margin-top:5px;padding:9px 11px;background:#a92d36;border:1px solid #d14a53;color:white;font-size:8px;font-weight:800;letter-spacing:.1em;cursor:pointer}
+.directory-open{display:inline-block;margin-top:5px;padding:9px 11px;background:#a92d36;border:1px solid #d14a53;color:white;text-decoration:none;font-size:8px;font-weight:800;letter-spacing:.1em;cursor:pointer}
 @media(max-width:580px){.directory-search{padding:14px;margin:15px 0 20px}.directory-search-title h3{font-size:22px}.directory-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.directory-filters select{font-size:8px;padding:9px 6px}.directory-results-grid{grid-template-columns:minmax(0,1fr)}.directory-result-card{padding:12px}}
