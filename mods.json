@@ -196,9 +196,10 @@
     "group": "Extra Armor, Clothing & Mounts",
     "description": "Adds crowns, circlets, royal garments and ceremonial outfits.",
     "install": "",
-    "nexusId": 3185,
+    "nexusId": null,
     "curator": "@RSWaqar",
-    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory."
+    "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
+    "linkStatus": "The saved Nexus ID does not verify as V's Royal Armory. Exact page not yet confirmed."
   },
   {
     "order": 27,
@@ -234,7 +235,7 @@
   },
   {
     "order": 30,
-    "name": "Character Reload",
+    "name": "Character Reload Fix",
     "group": "Body Mesh, Hair & Character Customization",
     "description": "Lets you edit any lord, lady or companion's appearance, hair, body sliders and traits mid-campaign.",
     "install": "",
@@ -248,7 +249,7 @@
     "group": "Body Mesh, Hair & Character Customization",
     "description": "Adds dozens of high-poly female and male hairstyles, braids and updos.",
     "install": "",
-    "nexusId": 3787,
+    "nexusId": 4762,
     "curator": "@RSWaqar",
     "compatibility": "Cosmetic body-mesh, hair and character-customisation tools. The pack keeps vanilla army troop compositions unchanged. Do not add competing body-mesh frameworks."
   },
