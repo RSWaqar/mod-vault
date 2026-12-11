@@ -37,3 +37,21 @@
 .media-item button{font-size:8px;padding:7px}
 .revision-list{display:grid;gap:8px}.revision-item{padding:12px;border:1px solid #35414e;background:#151b22;font-size:10px;color:#c4ccd5}
 @media(max-width:580px){.studio-heading{align-items:flex-start;padding:15px}.studio-heading h2{font-size:25px}.studio-tabs{padding:9px}.studio-tab{font-size:8px;padding:9px}.studio-view{padding:13px}.studio-actions>*{width:100%}.crop-controls{grid-template-columns:1fr}}
+
+.manager-panel{margin:22px 0;padding:18px;background:#11161c;border:1px solid #35414e;min-width:0}
+.manager-panel .admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.manager-panel .admin-toolbar h2{margin:0}
+.pack-editor{margin:22px 0;padding:18px;min-width:0}
+.pack-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pack-edit-grid label{display:block;min-width:0;color:#c5cbd2;font-size:9px;font-weight:800;letter-spacing:.1em}
+.pack-edit-grid input:not([type=checkbox]),.pack-edit-grid textarea,.pack-edit-grid select{display:block;width:100%;min-width:0;margin-top:7px;padding:11px;background:#0d1116;border:1px solid #35414e;color:#f4f6f8;font:inherit;letter-spacing:normal}
+.pack-edit-grid textarea{resize:vertical}
+.pack-edit-grid>label:has(textarea){grid-column:1/-1}
+.pack-edit-grid>button{justify-self:start}
+.check-label{display:flex!important;align-items:center;gap:9px}
+.entry-manager-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;margin:8px 0;border:1px solid #35414e;background:#151b22;min-width:0}
+.entry-manager-row strong{display:block;overflow-wrap:anywhere;font-size:12px}
+.entry-manager-row small{display:block;color:#aab5c0;font-size:9px;margin-top:5px}
+.entry-manager-actions{display:flex;gap:5px;flex-wrap:wrap}
+.entry-manager-actions button{padding:7px 9px;font-size:8px}
+@media(max-width:600px){.pack-edit-grid{grid-template-columns:1fr}.pack-edit-grid>label:has(textarea){grid-column:auto}.manager-panel,.pack-editor{padding:12px}.entry-manager-row{grid-template-columns:1fr}.entry-manager-actions button{flex:1}}
