@@ -714,7 +714,8 @@ $("publishHome").addEventListener("click",async()=>{
     const del=await supabase.from("site_page_drafts").delete().eq("page_slug","home");
     if(del.error)throw del.error;
     say("homeMessage","Homepage content and section layout published to the public CMS.");
-  }catch(e){say("homeMessage",e.message||"Could not publish homepage content.")}finally{b.disabled=false}
+    say("builderMessage","Homepage layout and content published successfully.");
+  }catch(e){say("homeMessage",e.message||"Could not publish homepage content.");say("builderMessage",e.message||"Could not publish homepage content.")}finally{b.disabled=false}
 });
 function drawCrop() {
   if(!cropSourceImage)return;
