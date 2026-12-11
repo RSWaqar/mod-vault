@@ -32,6 +32,9 @@ revoke all on function public.author_submit_mod(text,text,text,text,text,text,te
 revoke all on function public.admin_review_submission(uuid,text,text) from public, anon, authenticated;
 revoke all on function public.unlock_mod_vault_admin(text) from public, anon, authenticated;
 
+-- Retired individual-mod tables are empty and no longer used by the modpack-only frontend.
+revoke all on table public.mods, public.author_submissions from anon, authenticated;
+
 create schema if not exists private;
 revoke all on schema private from public;
 grant usage on schema private to anon, authenticated;
