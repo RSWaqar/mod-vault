@@ -435,6 +435,28 @@ let cropSourceName = "";
 let cropSourceType = "image/jpeg";
 let cropObjectUrl = null;
 
+function adminWorkspace(name){
+ const ids={review:"workspaceReview",games:"workspaceGames",modpacks:"workspaceModpacks",creators:"workspaceCreators",site:"workspaceSite",maintenance:"workspaceMaintenance"};
+ document.querySelectorAll("[data-workspace]").forEach(button=>button.classList.toggle("active",button.dataset.workspace===name));
+ for(const [key,id] of Object.entries(ids)){
+  const panel=$(id);if(!panel)continue;
+  const active=key===name;panel.hidden=!active;panel.classList.toggle("active",active);
+ }
+}
+document.querySelectorAll("[data-workspace]").forEach(button=>button.addEventListener("click",()=>{
+ adminWorkspace(button.dataset.workspace);
+}));
+function settingsTab(name){
+ const ids={navigation:"settingsNavigation",appearance:"settingsAppearance"};
+ document.querySelectorAll("[data-settings-tab]").forEach(button=>button.classList.toggle("active",button.dataset.settingsTab===name));
+ for(const [key,id] of Object.entries(ids)){
+  const panel=$(id);if(!panel)continue;
+  const active=key===name;panel.hidden=!active;panel.classList.toggle("active",active);
+ }
+}
+document.querySelectorAll("[data-settings-tab]").forEach(button=>button.addEventListener("click",()=>{
+ settingsTab(button.dataset.settingsTab);
+}));
 function studioTab(name) {
   document.querySelectorAll("[data-studio-tab]").forEach(button => button.classList.toggle("active", button.dataset.studioTab === name));
   document.querySelectorAll(".studio-view").forEach(panel => {
