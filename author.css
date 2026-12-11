@@ -78,3 +78,6 @@
 .author-card h3{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 .profile-hero h1{display:flex;align-items:center;gap:0;flex-wrap:wrap}
 @media(prefers-reduced-motion:reduce){.official-mv-badge-popover{transition:none}}
+
+.official-owner-mention{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap}
+.official-owner-mention .official-mv-badge{margin-left:6px}
