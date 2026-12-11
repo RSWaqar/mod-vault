@@ -22,7 +22,7 @@ if (error) {
     const card = document.createElement("article"); card.className = "submission-card author-card";
     const handle = document.createElement("div"); handle.className = "submission-status"; handle.textContent = "@" + creator.handle;
     const heading = document.createElement("h3");
-    const link = document.createElement("a"); link.href = "profile.html?handle=" + encodeURIComponent(creator.handle);
+    const link = document.createElement("a"); link.href = "creators/" + encodeURIComponent(creator.handle) + "/";
     link.textContent = creator.display_name; heading.append(link);
     if (creator.is_owner) heading.append(createOfficialBadge(creator));
     const bio = document.createElement("p"); bio.textContent = creator.bio || "MOD VAULT pack creator.";
