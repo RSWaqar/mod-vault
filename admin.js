@@ -14,6 +14,7 @@ async function loadPacks() {
   if (error) throw error;
   adminPackCache = data || [];
   renderGameManager();
+  await loadAuthorManager();
   renderPackManager();
   const pending = data.filter(pack => pack.status === "pending");
   $("pendingCount").textContent = pending.length;
@@ -105,6 +106,36 @@ async function loadPacks() {
     root.append(card);
   }
 }
+
+
+async function loadAuthorManager(){
+ await checkStudioAccess();
+ const {data,error}=await supabase.from("author_profiles").select("id,handle,display_name,bio,is_public,is_admin,is_verified,created_at").order("created_at",{ascending:false});
+ if(error)throw error;
+ const root=$("authorManagerList");root.replaceChildren();
+ if(!data?.length){root.append(managerNode("p","admin-muted","No creator profiles yet."));return;}
+ for(const author of data){
+  const card=managerNode("article","submission-card");
+  const status=[author.is_admin?"ADMIN":author.is_verified?"VERIFIED":"UNVERIFIED",author.is_public?"PUBLIC":"HIDDEN"].join(" · ");
+  card.append(managerNode("div","submission-status",status),managerNode("h3","",author.display_name+" · @"+author.handle));
+  card.append(managerNode("p","submission-meta",author.bio||"No creator bio."));
+  const actions=managerNode("div","review-actions");
+  if(!author.is_admin){
+   const verify=managerNode("button","",author.is_verified?"REMOVE VERIFICATION":"VERIFY AUTHOR");verify.type="button";
+   verify.addEventListener("click",()=>updateAuthor(author.id,{is_verified:!author.is_verified},verify));
+   actions.append(verify);
+  }
+  const visibility=managerNode("button","admin-quiet",author.is_public?"HIDE PROFILE":"MAKE PROFILE PUBLIC");visibility.type="button";
+  visibility.addEventListener("click",()=>updateAuthor(author.id,{is_public:!author.is_public},visibility));
+  actions.append(visibility);card.append(actions);root.append(card);
+ }
+}
+async function updateAuthor(id,changes,button){
+ button.disabled=true;
+ try{await checkStudioAccess();const {error}=await supabase.from("author_profiles").update(changes).eq("id",id);if(error)throw error;await loadAuthorManager();say("dashboardMessage","Creator profile updated.");}
+ catch(e){say("dashboardMessage",e.message||"Could not update creator.");button.disabled=false;}
+}
+$("refreshAuthors").addEventListener("click",()=>loadAuthorManager().catch(e=>say("dashboardMessage",e.message)));
 
 /* Visual game and modpack management */
 let adminPackCache=[];
