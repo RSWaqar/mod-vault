@@ -332,6 +332,7 @@ async function checkSession() {
 
   showDashboard();
   await loadPacks();
+  await loadSiteSettings();
   say("dashboardMessage", "Your existing admin session has been restored.");
 }
 $("loginForm").addEventListener("submit", async event => {
@@ -355,6 +356,7 @@ $("loginForm").addEventListener("submit", async event => {
     $("adminPassword").value = "";
     showDashboard();
     await loadPacks();
+    await loadSiteSettings();
     say("dashboardMessage", `Admin access unlocked for ${duration === 360 ? "6 hours" : duration === 60 ? "1 hour" : duration + " minutes"}.`);
   } catch (e) {
     showLogin();
@@ -437,7 +439,7 @@ let cropObjectUrl = null;
 function studioTab(name) {
   document.querySelectorAll("[data-studio-tab]").forEach(button => button.classList.toggle("active", button.dataset.studioTab === name));
   document.querySelectorAll(".studio-view").forEach(panel => {
-    const active = panel.id === ({home:"studioHome",media:"studioMedia",history:"studioHistory"}[name]);
+    const active = panel.id === ({home:"studioHome",media:"studioMedia",settings:"studioSettings",history:"studioHistory"}[name]);
     panel.hidden = !active;
     panel.classList.toggle("active", active);
   });
@@ -445,6 +447,7 @@ function studioTab(name) {
 document.querySelectorAll("[data-studio-tab]").forEach(button => button.addEventListener("click", () => {
   studioTab(button.dataset.studioTab);
   if (button.dataset.studioTab === "media") loadMediaLibrary().catch(e => say("mediaMessage",e.message));
+  if (button.dataset.studioTab === "settings") loadSiteSettings().catch(e => say("siteSettingsMessage",e.message));
   if (button.dataset.studioTab === "history") loadRevisions().catch(e => say("homeMessage",e.message));
 }));
 function updateHomePreview() {
@@ -461,6 +464,86 @@ async function checkStudioAccess() {
   if(error) throw error;
   if(!data) throw new Error("Admin unlock expired. Unlock Admin Control again.");
 }
+const navDefaults = [
+  {id:"home",label:"HOME",visible:true,order:1},
+  {id:"library",label:"LIBRARY",visible:true,order:2},
+  {id:"creators",label:"PACK CREATORS",visible:true,order:3},
+  {id:"about",label:"ABOUT",visible:true,order:4}
+];
+const navFieldIds = {
+  home:{label:"navHomeLabel",visible:"navHomeVisible",order:"navHomeOrder"},
+  library:{label:"navLibraryLabel",visible:"navLibraryVisible",order:"navLibraryOrder"},
+  creators:{label:"navCreatorsLabel",visible:"navCreatorsVisible",order:"navCreatorsOrder"},
+  about:{label:"navAboutLabel",visible:"navAboutVisible",order:"navAboutOrder"}
+};
+async function loadSiteSettings(){
+  await checkStudioAccess();
+  const [drafts,published]=await Promise.all([
+    supabase.from("site_setting_drafts").select("setting_key,value").in("setting_key",["navigation","appearance"]),
+    supabase.from("site_settings").select("setting_key,value").in("setting_key",["navigation","appearance"])
+  ]);
+  if(drafts.error)throw drafts.error;
+  if(published.error)throw published.error;
+  const draftMap=Object.fromEntries((drafts.data||[]).map(x=>[x.setting_key,x.value]));
+  const liveMap=Object.fromEntries((published.data||[]).map(x=>[x.setting_key,x.value]));
+  const nav=(draftMap.navigation||liveMap.navigation||{items:navDefaults}).items||navDefaults;
+  for(const base of navDefaults){
+    const item=nav.find(x=>x.id===base.id)||base;
+    const ids=navFieldIds[base.id];
+    $(ids.label).value=String(item.label||base.label).slice(0,24);
+    $(ids.visible).checked=item.visible!==false;
+    $(ids.order).value=Math.min(4,Math.max(1,Number(item.order)||base.order));
+  }
+  const appearance=draftMap.appearance||liveMap.appearance||{};
+  $("appearanceAccent").value=["red","blue","purple","green","amber"].includes(appearance.accent)?appearance.accent:"red";
+  $("appearanceCorners").value=appearance.corners==="soft"?"soft":"square";
+}
+function getNavigationPayload(){
+  return {items:navDefaults.map(base=>{
+    const ids=navFieldIds[base.id];
+    return {id:base.id,label:$(ids.label).value.trim().slice(0,24)||base.label,visible:$(ids.visible).checked,order:Math.min(4,Math.max(1,Number($(ids.order).value)||base.order))};
+  })};
+}
+function getAppearancePayload(){
+  return {accent:["red","blue","purple","green","amber"].includes($("appearanceAccent").value)?$("appearanceAccent").value:"red",corners:$("appearanceCorners").value==="soft"?"soft":"square"};
+}
+async function saveSiteSettingsDraft(){
+  await checkStudioAccess();
+  const {data:{user}}=await supabase.auth.getUser();
+  const values={navigation:getNavigationPayload(),appearance:getAppearancePayload()};
+  for(const [setting_key,value] of Object.entries(values)){
+    const {error}=await supabase.from("site_setting_drafts").upsert({setting_key,value,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:"setting_key"});
+    if(error)throw error;
+  }
+  say("siteSettingsMessage","Settings draft saved. Public pages remain unchanged.");
+}
+$("saveSiteSettingsDraft").addEventListener("click",async()=>{
+  const b=$("saveSiteSettingsDraft");b.disabled=true;
+  try{await saveSiteSettingsDraft()}catch(e){say("siteSettingsMessage",e.message||"Could not save settings draft.")}finally{b.disabled=false}
+});
+$("publishSiteSettings").addEventListener("click",async()=>{
+  const b=$("publishSiteSettings");
+  if(!confirm("Publish navigation and appearance settings to the public website?"))return;
+  b.disabled=true;
+  try{
+    await saveSiteSettingsDraft();
+    const {data:{user}}=await supabase.auth.getUser();
+    const values={navigation:getNavigationPayload(),appearance:getAppearancePayload()};
+    for(const [setting_key,value] of Object.entries(values)){
+      const previous=await supabase.from("site_settings").select("*").eq("setting_key",setting_key).maybeSingle();
+      if(previous.error)throw previous.error;
+      if(previous.data){
+        const revision=await supabase.from("site_content_revisions").insert({entity_type:"setting",entity_key:setting_key,snapshot:previous.data,created_by:user.id});
+        if(revision.error)throw revision.error;
+      }
+      const saved=await supabase.from("site_settings").upsert({setting_key,value,updated_at:new Date().toISOString()},{onConflict:"setting_key"});
+      if(saved.error)throw saved.error;
+      const removed=await supabase.from("site_setting_drafts").delete().eq("setting_key",setting_key);
+      if(removed.error)throw removed.error;
+    }
+    say("siteSettingsMessage","Navigation and appearance settings published. Refresh the public site to see them.");
+  }catch(e){say("siteSettingsMessage",e.message||"Could not publish settings.")}finally{b.disabled=false}
+});
 async function loadHomeDraft() {
   await checkStudioAccess();
   const {data,error}=await supabase.from("site_page_drafts").select("title,content").eq("page_slug","home").maybeSingle();
@@ -595,12 +678,12 @@ async function loadMediaLibrary(){
 }
 async function loadRevisions(){
   await checkStudioAccess();
-  const {data,error}=await supabase.from("site_content_revisions").select("id,entity_key,created_at,snapshot").eq("entity_type","page").order("created_at",{ascending:false}).limit(30);
+  const {data,error}=await supabase.from("site_content_revisions").select("id,entity_type,entity_key,created_at,snapshot").order("created_at",{ascending:false}).limit(30);
   if(error)throw error;
   const root=$("revisionList");root.replaceChildren();
   for(const item of data||[]){
     const row=document.createElement("div");row.className="revision-item";
-    row.textContent="Homepage · "+new Date(item.created_at).toLocaleString()+" · Previous version";
+    row.textContent=(item.entity_type==="page"?"Homepage":item.entity_type==="setting"?"Setting: "+item.entity_key:"Media: "+item.entity_key)+" · "+new Date(item.created_at).toLocaleString()+" · Previous version";
     root.append(row);
   }
   if(!data?.length)root.textContent="No published revisions yet.";
