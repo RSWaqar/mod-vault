@@ -188,7 +188,8 @@
     "nexusId": null,
     "curator": "@RSWaqar",
     "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
-    "linkStatus": "Nexus page ID was incorrect. Exact page not yet verified."
+    "linkStatus": "Exact mod page not verified. Search Nexus by this mod name.",
+    "searchUrl": "https://www.nexusmods.com/mountandblade2bannerlord/search/?gsearch=More%20Civilian%20Clothes"
   },
   {
     "order": 26,
@@ -199,7 +200,8 @@
     "nexusId": null,
     "curator": "@RSWaqar",
     "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
-    "linkStatus": "The saved Nexus ID does not verify as V's Royal Armory. Exact page not yet confirmed."
+    "linkStatus": "Exact mod page not verified. Search Nexus by this mod name.",
+    "searchUrl": "https://www.nexusmods.com/mountandblade2bannerlord/search/?gsearch=V%27s%20Royal%20Armory"
   },
   {
     "order": 27,
@@ -210,7 +212,8 @@
     "nexusId": null,
     "curator": "@RSWaqar",
     "compatibility": "Item additions intended to appear in town markets and tournament pools without changing vanilla combat formulas. Do not install separate RBM patches for Swadian Armoury or Bahamut's Armory.",
-    "linkStatus": "Nexus page ID was incorrect. Exact page not yet verified."
+    "linkStatus": "Exact mod page not verified. Search Nexus by this mod name.",
+    "searchUrl": "https://www.nexusmods.com/mountandblade2bannerlord/search/?gsearch=Shoulder%20Capes%20and%20Cloaks%20Expanded"
   },
   {
     "order": 28,
