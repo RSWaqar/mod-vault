@@ -652,12 +652,16 @@ async function loadHomeDraft() {
   loadPageBuilderFromFields(record?.content?.page_builder,content);
 }
 function getHomePayload() {
+  const pageBuilder=getPageBuilderPayload();
+  pageBuilder.sections.hero.title=$("homeTitle").value.trim();
+  pageBuilder.sections.hero.description=$("homeDescription").value.trim();
+  pageBuilder.sections.hero.button=$("homeButton").value.trim();
   return {title:$("homeTitle").value.trim() || "MOD VAULT",content:{
     hero_title:$("homeTitle").value.trim(),
     hero_description:$("homeDescription").value.trim(),
     button_label:$("homeButton").value.trim(),
     hero_image_url:$("homeImage").value.trim(),
-    page_builder:getPageBuilderPayload()
+    page_builder:pageBuilder
   }};
 }
 async function saveHomeDraft() {
