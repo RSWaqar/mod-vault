@@ -505,7 +505,7 @@ function renderDirectorySearch() {
     const title=document.createElement("h3"); title.textContent=pack.title;
     const gameLine=document.createElement("p"); gameLine.textContent=[pack.game_title,pack.game_version?"Version "+pack.game_version:"",Array.isArray(pack.dlc)?pack.dlc.join(", "):pack.dlc,creatorLabel(pack)].filter(Boolean).join(" · ");
     const summary=document.createElement("p"); summary.textContent=pack.summary||pack.description||"Curated game modpack and load order.";
-    const open=document.createElement("button"); open.type="button"; open.className="directory-open"; open.textContent="VIEW MODPACK ↗"; open.addEventListener("click",()=>openPack(pack));
+    const open=document.createElement("a"); open.className="directory-open"; open.textContent="VIEW MODPACK ↗"; open.href="./?pack="+encodeURIComponent(pack.slug||"");
     card.append(title,gameLine,summary,open); grid.append(card);
   }
   directoryResults.append(grid);
@@ -530,7 +530,7 @@ function renderPackCards() {
     const meta = document.createElement("div"); meta.className = "feature-meta";
     [pack.game_title,pack.game_version ? "VERSION " + pack.game_version : "",pack.dlc || "",creatorLabel(pack)].filter(Boolean)
       .forEach(v => text(meta,"span","",v));
-    text(copy,"span","text-link","VIEW MODPACK ↗");
+    const packLink=text(copy,"a","text-link","VIEW MODPACK ↗"); packLink.href="./?pack="+encodeURIComponent(pack.slug||""); packLink.addEventListener("click",e=>e.stopPropagation());
     copy.append(meta);
     const open = () => openPack(pack);
     card.append(cover,copy); card.tabIndex=0; card.setAttribute("role","button");
