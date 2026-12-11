@@ -566,7 +566,8 @@ function renderBuilderPreview(){
   const card=document.createElement("div");card.className="builder-preview-item"+(item.visible?"":" is-hidden");
   const title=document.createElement("strong");title.textContent=(id==="hero"?"HERO":id==="library"?"GAME LIBRARY":"ABOUT")+" · "+(item.visible?"VISIBLE":"HIDDEN");
   const detail=document.createElement("span");detail.textContent=item.title||"Untitled section";
-  card.append(title,detail);preview.append(card);
+  const description=document.createElement("small");description.textContent=item.description||"";
+  card.append(title,detail,description);preview.append(card);
  }
 }
 function loadPageBuilderFromFields(saved,content={}){
@@ -599,6 +600,11 @@ function syncBuilderHeroToHomepage(){
  updateHomePreview();
 }
 function setupPageBuilder(){
+ document.querySelectorAll("[data-builder-preview-mode]").forEach(button=>button.addEventListener("click",()=>{
+  const mode=button.dataset.builderPreviewMode;
+  $("builderPreview").dataset.previewMode=mode;
+  document.querySelectorAll("[data-builder-preview-mode]").forEach(item=>item.classList.toggle("active",item===button));
+ }));
  $("builderSectionList").addEventListener("dragstart",event=>{
   const card=event.target.closest("[data-builder-section]");if(!card)return;
   builderDragId=card.dataset.builderSection;card.classList.add("dragging");
