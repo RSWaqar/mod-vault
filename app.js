@@ -122,6 +122,8 @@ const search = document.getElementById("search");
 const groupFilter = document.getElementById("groupFilter");
 const sort = document.getElementById("sort");
 const $ = (id) => document.getElementById(id);
+import { appendOfficialBadge } from "./verified-badge.js";
+
 const text = (parent, tag, cls, value) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
@@ -142,10 +144,12 @@ function openPack(pack) {
   entries = [];
   show("packView");
   $("packCreatorDetail").textContent = creatorLabel(pack);
+  appendOfficialBadge($("packCreatorDetail"), pack.author_profiles);
   // Older pack layout does not contain packCreatorName. Keep this optional.
   const packCreatorName = $("packCreatorName");
-  if (packCreatorName) packCreatorName.textContent = creatorLabel(pack);
+  if (packCreatorName) { packCreatorName.textContent = creatorLabel(pack); appendOfficialBadge(packCreatorName, pack.author_profiles); }
   $("packCreatorNote").textContent = creatorLabel(pack);
+  appendOfficialBadge($("packCreatorNote"), pack.author_profiles);
   const title = pack.title || "Untitled Modpack";
   const bannerTitle = document.querySelector(".pack-banner-copy h1");
   bannerTitle.textContent = title;
@@ -164,7 +168,8 @@ function openPack(pack) {
   if (pack.compatibility_notes) text(note, "p", "pack-long-copy", "COMPATIBILITY:\\n" + pack.compatibility_notes);
   if (pack.installation_guide) text(note, "p", "pack-long-copy", "INSTALLATION GUIDE:\\n" + pack.installation_guide);
   if (pack.troubleshooting) text(note, "p", "pack-long-copy", "TROUBLESHOOTING:\\n" + pack.troubleshooting);
-  text(note, "strong", "author-credit", "Modpack curated by " + creatorLabel(pack));
+  const curatorCredit = text(note, "strong", "author-credit", "Modpack curated by " + creatorLabel(pack));
+  appendOfficialBadge(curatorCredit, pack.author_profiles);
   document.querySelector(".pack-guide")?.classList.add("hidden");
   document.querySelector(".official-note")?.classList.add("hidden");
   const side = document.querySelector(".side-column");
@@ -370,7 +375,8 @@ function renderEntries() {
     if (entry.optional) text(body,"p","entry-version","OPTIONAL ENTRY");
     const curator = text(body,"p","collection-curator-credit","Included in " + selectedPack.title + ", curated by " + creatorLabel(selectedPack));
     const profile = selectedPack.author_profiles || {};
-    if (profile.is_admin) text(curator,"span","admin-role-tag admin-role-tag-premium","✦ ADMIN");
+    if (profile.is_owner) appendOfficialBadge(curator, profile);
+    else if (profile.is_admin) text(curator,"span","admin-role-tag admin-role-tag-premium","✦ ADMIN");
     if (profile.handle) {
       const a = document.createElement("a"); a.href = "profile.html?handle=" + encodeURIComponent(profile.handle);
       a.textContent = "VIEW CREATOR"; curator.append(" · ",a);
@@ -417,7 +423,7 @@ function renderPackCards() {
 }
 async function loadPublicPacks() {
   const current = await supabase.from("modpacks")
-    .select("id,title,slug,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,published_at,creator_profile_id,author_profiles(handle,display_name,is_admin)")
+    .select("id,title,slug,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,published_at,creator_profile_id,author_profiles(handle,display_name,is_admin,is_owner)")
     .eq("status","published").order("published_at",{ascending:false});
 
   packs = current.data || [];
