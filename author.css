@@ -34,3 +34,47 @@
 @media(max-width:760px){.studio-grid{grid-template-columns:1fr}}
 
 .verified-creator-tag{display:inline-block;margin:5px 6px 5px 0;padding:4px 8px;border:1px solid #638d79;color:#b9e3c8;background:rgba(42,103,68,.16);font-size:8px;font-weight:800;letter-spacing:.1em}
+
+/* Exclusive MOD VAULT owner verification seal */
+.official-mv-badge{
+  position:relative;display:inline-grid;place-items:center;flex:0 0 auto;
+  width:31px;height:31px;margin:0 0 0 9px;padding:0;border:1px solid #f0c879;
+  clip-path:polygon(50% 0,88% 13%,100% 50%,88% 87%,50% 100%,12% 87%,0 50%,12% 13%);
+  background:repeating-linear-gradient(135deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px),radial-gradient(circle at 32% 22%,#fff0c2 0,#d8a94f 23%,#805321 56%,#241a12 100%);
+  box-shadow:0 0 12px rgba(218,169,79,.32),inset 0 0 0 2px rgba(25,18,12,.78);
+  color:#fff1c9;cursor:pointer;vertical-align:middle;isolation:isolate;
+}
+.official-mv-badge:focus-visible{outline:2px solid #fff0c2;outline-offset:4px}
+.official-mv-badge-mark{
+  display:grid;place-items:center;width:23px;height:23px;
+  clip-path:polygon(50% 0,88% 13%,100% 50%,88% 87%,50% 100%,12% 87%,0 50%,12% 13%);
+  border:1px solid rgba(255,239,194,.7);
+  background:repeating-linear-gradient(45deg,rgba(255,255,255,.1) 0 1px,transparent 1px 3px),linear-gradient(145deg,#3c1118,#a72b37 52%,#410e16);
+  color:#fff0d0;font:900 16px/1 var(--display);text-shadow:0 1px 4px #16070a;
+}
+.official-mv-badge-mark::after{
+  content:"✓";position:absolute;right:-1px;bottom:-1px;display:grid;place-items:center;
+  width:11px;height:11px;border:1px solid #26180e;border-radius:50%;
+  background:#f4d58e;color:#351b13;font:900 7px/1 Arial,sans-serif;
+}
+.official-mv-badge-popover{
+  position:absolute;z-index:30;left:50%;bottom:calc(100% + 10px);
+  width:max-content;max-width:min(230px,75vw);padding:9px 12px;
+  border:1px solid rgba(232,190,111,.65);border-radius:5px;
+  background:rgba(17,18,20,.97);box-shadow:0 8px 24px rgba(0,0,0,.45);
+  color:#f6e6c7;font:700 9px/1.5 Inter,sans-serif;letter-spacing:.08em;
+  text-align:center;text-transform:uppercase;white-space:normal;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transform:translate(-50%,5px);transition:opacity .22s ease,transform .22s ease,visibility .22s;
+}
+.official-mv-badge-popover::after{
+  content:"";position:absolute;top:100%;left:50%;width:7px;height:7px;
+  border-right:1px solid rgba(232,190,111,.65);border-bottom:1px solid rgba(232,190,111,.65);
+  background:#111214;transform:translate(-50%,-4px) rotate(45deg);
+}
+.official-mv-badge.is-open .official-mv-badge-popover{
+  opacity:1;visibility:visible;transform:translate(-50%,0);
+}
+.author-card h3{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+.profile-hero h1{display:flex;align-items:center;gap:0;flex-wrap:wrap}
+@media(prefers-reduced-motion:reduce){.official-mv-badge-popover{transition:none}}
