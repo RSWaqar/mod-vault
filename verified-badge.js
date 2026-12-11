@@ -43,12 +43,8 @@ export async function startOwnerMentionBadges(supabase) {
       .select("handle,is_owner").eq("is_owner", true).maybeSingle();
     if (error || !owner?.is_owner || !owner.handle) return null;
 
-    const escaped = owner.handle.replace(/[.*+?^${}()|[\]\\]/g, "\\export function appendOfficialBadge(target, profile) {
-  const badge = createOfficialBadge(profile);
-  if (badge && target) target.append(badge);
-  return badge;
-}");
-    const mentionPattern = new RegExp("(^|[^A-Za-z0-9_])(@?" + escaped + ")(?=$|[^A-Za-z0-9_])", "gi");
+    // Handles are constrained to letters, numbers and underscores in the database.
+    const mentionPattern = new RegExp("(^|[^A-Za-z0-9_])(@?" + owner.handle + ")(?=$|[^A-Za-z0-9_])", "gi");
 
     const scan = (root) => {
       if (!root || !document.body) return;
