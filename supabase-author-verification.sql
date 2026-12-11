@@ -8,7 +8,9 @@ create policy author_profiles_update_own on public.author_profiles
   using ((user_id = (select auth.uid())) or (select public.is_mod_vault_admin_unlocked()))
   with check ((user_id = (select auth.uid())) or (select public.is_mod_vault_admin_unlocked()));
 
-revoke update on table public.author_profiles from authenticated;
+revoke insert, update on table public.author_profiles from authenticated;
+grant insert(user_id, handle, display_name, bio, is_public)
+  on table public.author_profiles to authenticated;
 grant update(handle, display_name, bio, avatar_url, is_public)
   on table public.author_profiles to authenticated;
 
