@@ -32,7 +32,46 @@ revoke all on function public.author_submit_mod(text,text,text,text,text,text,te
 revoke all on function public.admin_review_submission(uuid,text,text) from public, anon, authenticated;
 revoke all on function public.unlock_mod_vault_admin(text) from public, anon, authenticated;
 
-create or replace view public.author_directory as
+create schema if not exists private;
+revoke all on schema private from public;
+grant usage on schema private to anon, authenticated;
+
+create or replace function private.is_mod_vault_admin()
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select exists (select 1 from public.admin_users au where au.user_id = (select auth.uid()));
+$;
+
+create or replace function private.is_mod_vault_admin_unlocked()
+returns boolean language sql stable security definer set search_path = ''
+as $
+  select private.is_mod_vault_admin() and exists (
+    select 1 from public.admin_security_sessions s
+    where s.user_id = (select auth.uid()) and s.unlocked_until > now()
+  );
+$;
+
+revoke all on function private.is_mod_vault_admin() from public;
+revoke all on function private.is_mod_vault_admin_unlocked() from public;
+grant execute on function private.is_mod_vault_admin() to anon, authenticated;
+grant execute on function private.is_mod_vault_admin_unlocked() to anon, authenticated;
+
+create or replace function public.is_mod_vault_admin()
+returns boolean language sql stable security invoker set search_path = ''
+as $ select private.is_mod_vault_admin(); $;
+
+create or replace function public.is_mod_vault_admin_unlocked()
+returns boolean language sql stable security invoker set search_path = ''
+as $ select private.is_mod_vault_admin_unlocked(); $;
+
+revoke all on function public.is_mod_vault_admin() from public;
+revoke all on function public.is_mod_vault_admin_unlocked() from public;
+grant execute on function public.is_mod_vault_admin() to anon, authenticated;
+grant execute on function public.is_mod_vault_admin_unlocked() to anon, authenticated;
+
+create or replace view public.author_directory
+with (security_invoker = true)
+as
 select id,handle,display_name,bio,avatar_url,created_at,is_admin,is_verified
 from public.author_profiles
 where is_public=true;
