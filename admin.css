@@ -55,3 +55,5 @@
 .entry-manager-actions{display:flex;gap:5px;flex-wrap:wrap}
 .entry-manager-actions button{padding:7px 9px;font-size:8px}
 @media(max-width:600px){.pack-edit-grid{grid-template-columns:1fr}.pack-edit-grid>label:has(textarea){grid-column:auto}.manager-panel,.pack-editor{padding:12px}.entry-manager-row{grid-template-columns:1fr}.entry-manager-actions button{flex:1}}
+
+.verified-creator-tag{display:inline-block;color:#d7c18b;border:1px solid #8a7447;padding:5px 9px;font-size:9px;letter-spacing:.1em;font-weight:800}
