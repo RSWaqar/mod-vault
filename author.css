@@ -38,11 +38,16 @@
 /* Exclusive MOD VAULT owner verification seal */
 .official-mv-badge{
   position:relative;display:inline-grid;place-items:center;flex:0 0 auto;
-  width:31px;height:31px;margin:0 0 0 9px;padding:0;border:1px solid #f0c879;
+  width:35px;height:35px;margin:0 0 0 9px;padding:2px;border:0;
+  background:transparent;box-shadow:none;overflow:visible;
+  color:#fff1c9;cursor:pointer;vertical-align:middle;isolation:isolate;z-index:1;
+}
+.official-mv-badge::before{
+  content:"";position:absolute;inset:1px;z-index:-1;
   clip-path:polygon(50% 0,88% 13%,100% 50%,88% 87%,50% 100%,12% 87%,0 50%,12% 13%);
   background:repeating-linear-gradient(135deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px),radial-gradient(circle at 32% 22%,#fff0c2 0,#d8a94f 23%,#805321 56%,#241a12 100%);
   box-shadow:0 0 12px rgba(218,169,79,.32),inset 0 0 0 2px rgba(25,18,12,.78);
-  color:#fff1c9;cursor:pointer;vertical-align:middle;isolation:isolate;
+  outline:1px solid #f0c879;
 }
 .official-mv-badge:focus-visible{outline:2px solid #fff0c2;outline-offset:4px}
 .official-mv-badge-mark{
