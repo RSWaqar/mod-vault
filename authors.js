@@ -1,3 +1,4 @@
+import { createOfficialBadge } from "./verified-badge.js";
 import { supabase } from "./supabase-client.js";
 const root = document.getElementById("authorDirectory");
 const { data: creators, error } = await supabase.from("author_directory")
@@ -20,6 +21,7 @@ if (error) {
     const heading = document.createElement("h3");
     const link = document.createElement("a"); link.href = "profile.html?handle=" + encodeURIComponent(creator.handle);
     link.textContent = creator.display_name; heading.append(link);
+    if (creator.is_admin && creator.handle?.toLowerCase() === "rswaqar") heading.append(createOfficialBadge());
     const bio = document.createElement("p"); bio.textContent = creator.bio || "MOD VAULT pack creator.";
     const count = document.createElement("div"); count.className = "submission-meta";
     count.textContent = (counts.get(creator.id) || 0) + " PUBLISHED MODPACK(S)";
