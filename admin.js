@@ -591,9 +591,9 @@ $("publishAppearance").addEventListener("click",async()=>{
  finally{b.disabled=false}
 });
 const builderDefaults={
-  hero:{visible:true,order:1,title:"BUILD YOUR OWN WORLD.",description:"Find ready-to-use modpacks with organised load orders, version details, dependencies and clear installation guides.",button:"EXPLORE THE LIBRARY"},
+  hero:{visible:true,order:1,title:"BUILD YOUR\\nOWN WORLD.",description:"Find ready-to-use modpacks with organised load orders, version details, dependencies and clear installation guides.",button:"EXPLORE THE LIBRARY"},
   library:{visible:true,order:2,kicker:"THE COLLECTION",title:"AVAILABLE GAMES",description:"MORE WORLDS WILL BE ADDED AS NEW PERSONAL COLLECTIONS ARE READY."},
-  about:{visible:true,order:3,kicker:"WHAT IS MOD VAULT?",title:"MODPACKS, MADE CLEAR. NO MOD FILE HOSTING.",description:"MOD VAULT helps players organise complete game setups. Each pack includes its target game version, DLC, mod selection, load order, dependencies, compatibility notes and installation steps. Mod pages and downloads stay on their original platforms."}
+  about:{visible:true,order:3,kicker:"WHAT IS MOD VAULT?",title:"MODPACKS, MADE CLEAR.\\nNO MOD FILE HOSTING.",description:"MOD VAULT helps players organise complete game setups. Each pack includes its target game version, DLC, mod selection, load order, dependencies, compatibility notes and installation steps. Mod pages and downloads stay on their original platforms."}
 };
 let builderDragId=null;
 function builderOrder(){return Array.from($("builderSectionList").querySelectorAll("[data-builder-section]")).map(card=>card.dataset.builderSection)}
@@ -735,7 +735,7 @@ async function loadHomeDraft() {
     record=published.data;
   }
   const content=record?.content || {};
-  $("homeTitle").value=content.hero_title || record?.title || "BUILD YOUR OWN WORLD.";
+  $("homeTitle").value=content.hero_title || record?.title || "BUILD YOUR\\nOWN WORLD.";
   $("homeDescription").value=content.hero_description || "";
   $("homeButton").value=content.button_label || "EXPLORE LIBRARY";
   $("homeImage").value=content.hero_image_url || "";
