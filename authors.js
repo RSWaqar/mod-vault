@@ -1,7 +1,8 @@
 import { createOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
 
-startOwnerMentionBadges(supabase);
 import { supabase } from "./supabase-client.js";
+
+startOwnerMentionBadges(supabase);
 const root = document.getElementById("authorDirectory");
 const { data: creators, error } = await supabase.from("author_directory")
   .select("id,handle,display_name,bio,avatar_url,is_admin,is_verified,is_owner,created_at").order("display_name");
