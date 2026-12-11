@@ -1,5 +1,7 @@
 import { supabase } from "./supabase-client.js";
-import { appendOfficialBadge } from "./verified-badge.js";
+import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
+
+startOwnerMentionBadges(supabase);
 const $ = id => document.getElementById(id);
 let registerMode = false, currentUser = null, currentProfile = null, packs = [];
 
