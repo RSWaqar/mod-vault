@@ -627,16 +627,9 @@ function setupPageBuilder(){
   try{syncBuilderHeroToHomepage();await saveHomeDraft();say("builderMessage","Homepage page draft saved. It is still private.");}
   catch(e){say("builderMessage",e.message||"Could not save page draft.")}finally{b.disabled=false}
  });
- $("builderPublish").addEventListener("click",async()=>{
-  const b=$("builderPublish");b.disabled=true;
-  try{
-   syncBuilderHeroToHomepage();
-   const {error}=await supabase.from("site_page_drafts").upsert({page_slug:"home",title:$("homeTitle").value.trim()||"MOD VAULT",content:getHomePayload().content,updated_at:new Date().toISOString()},{onConflict:"page_slug"});
-   if(error)throw error;
-   if(!confirm("Publish this homepage layout and its content? This changes only the homepage."))return;
-   $("publishHome").click();
-   say("builderMessage","Publishing homepage. Check the homepage status above for the final result.");
-  }catch(e){say("builderMessage",e.message||"Could not prepare homepage publish.")}finally{b.disabled=false}
+ $("builderPublish").addEventListener("click",()=>{
+  syncBuilderHeroToHomepage();
+  $("publishHome").click();
  });
 }
 setupPageBuilder();
