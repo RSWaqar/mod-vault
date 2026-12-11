@@ -459,6 +459,7 @@ function updateHomePreview() {
   if (url) { img.src = url; img.hidden = false; } else { img.src = "assets/images/New%20Project%2095%20%5B39F2875%5D.png"; img.hidden = false; }
 }
 ["homeTitle","homeDescription","homeButton","homeImage"].forEach(id => $(id).addEventListener("input",updateHomePreview));
+$("homeImage").addEventListener("input",renderBuilderPreview);
 async function checkStudioAccess() {
   const {data,error}=await supabase.rpc("is_mod_vault_admin_unlocked");
   if(error) throw error;
