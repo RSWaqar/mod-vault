@@ -40,7 +40,7 @@ async function showWorkspace() {
   if (userError) throw userError;
   if (!user) { showLogin(); return; }
   const { data: profile, error } = await supabase.from("author_profiles")
-    .select("id,handle,display_name,bio,is_admin").eq("user_id", user.id).maybeSingle();
+    .select("id,handle,display_name,bio,is_admin,is_verified").eq("user_id", user.id).maybeSingle();
   if (error) throw error;
   currentUser = user;
   currentProfile = profile;
@@ -57,6 +57,8 @@ async function showWorkspace() {
   $("profileName").textContent = profile.display_name;
   $("profileHandle").textContent = "@" + profile.handle;
   $("profileRole").hidden = !profile.is_admin;
+  $("profileRole").textContent = profile.is_admin ? "✦ ADMIN" : (profile.is_verified ? "✓ VERIFIED CREATOR" : "CREATOR · VERIFICATION REQUIRED");
+  $("profileRole").classList.toggle("verified-creator-tag", !!profile.is_verified && !profile.is_admin);
   $("profilePublicLink").href = "profile.html?handle=" + encodeURIComponent(profile.handle);
   await loadPacks();
 }
@@ -75,6 +77,7 @@ async function loadPacks() {
     .forEach(pack => select.add(new Option(pack.title + " · " + pack.status.toUpperCase(), pack.id)));
   if (packs.some(pack => pack.id === selected)) select.value = selected;
   renderPacks();
+  if (!currentProfile.is_verified && !currentProfile.is_admin) say("packMessage", "Your creator profile is awaiting verification. You can prepare drafts, but you cannot submit them for review yet.");
   await loadEntries();
 }
 function renderPacks() {
@@ -94,7 +97,7 @@ function renderPacks() {
     choose.type = "button";
     choose.addEventListener("click", () => { $("entryPack").value = pack.id; loadEntries(); $("entryForm").scrollIntoView({ behavior: "smooth", block: "start" }); });
     actions.append(choose);
-    if (["draft", "rejected"].includes(pack.status)) {
+    if (["draft", "rejected"].includes(pack.status) && (currentProfile.is_verified || currentProfile.is_admin)) {
       const submit = node("button", "", "SUBMIT FOR REVIEW");
       submit.type = "button";
       submit.addEventListener("click", async () => {
