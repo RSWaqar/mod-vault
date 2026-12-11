@@ -57,6 +57,14 @@ async function applyPublishedHomeContent() {
     const builder=content.page_builder;
     if(builder&&builder.sections){
       const sections=builder.sections;
+      const heroImage=sections.hero||{};
+      if(image){
+        const x=Number.isFinite(Number(heroImage.image_x))?Number(heroImage.image_x):50;
+        const y=Number.isFinite(Number(heroImage.image_y))?Number(heroImage.image_y):50;
+        const rotation=Number.isFinite(Number(heroImage.image_rotation))?Math.max(-8,Math.min(8,Number(heroImage.image_rotation))):0;
+        image.style.objectPosition=x+"% "+y+"%";
+        image.style.transform="rotate("+rotation+"deg)";
+      }
       const setText=(id,value)=>{const el=document.getElementById(id);if(el&&typeof value==="string")el.textContent=value};
       setText("cmsLibraryKicker",sections.library?.kicker);
       setText("cmsLibraryTitle",sections.library?.title);
