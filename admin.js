@@ -228,9 +228,22 @@ $("entryEditForm").addEventListener("submit",async event=>{
   if(type==="nexus_mod"&&(!domain||!nexusId))throw new Error("Nexus entries need a game domain and mod ID.");
   const payload={modpack_id:$("editPackId").value,position:Number($("editEntryPosition").value),title:$("editEntryTitle").value.trim(),group_name:$("editEntryGroup").value.trim(),entry_type:type,nexus_game_domain:type==="nexus_mod"?domain:null,nexus_mod_id:type==="nexus_mod"?nexusId:null,source_url:$("editEntryUrl").value.trim()||null,install_note:$("editEntryInstall").value.trim(),compatibility_note:$("editEntryCompatibility").value.trim(),optional:$("editEntryOptional").checked};
   const id=$("editEntryId").value;
-  const result=id?await supabase.from("modpack_entries").update(payload).eq("id",id):await supabase.from("modpack_entries").insert(payload);
-  if(result.error)throw result.error;
-  $("entryEditForm").classList.add("hidden");say("packEditorMessage","Load-order entry saved.");await loadEntryManager($("editPackId").value);
+  const packId=$("editPackId").value;
+  if(id){
+    const park=await supabase.from("modpack_entries").update({position:30000}).eq("id",id);if(park.error)throw park.error;
+    const result=await supabase.from("modpack_entries").update(payload).eq("id",id);if(result.error)throw result.error;
+  }else{
+    payload.position=30000;
+    const result=await supabase.from("modpack_entries").insert(payload);if(result.error)throw result.error;
+  }
+  const {data:all,error:readError}=await supabase.from("modpack_entries").select("id,position").eq("modpack_id",packId).order("position");
+  if(readError)throw readError;
+  const ordered=[...all].sort((a,b)=>a.position-b.position);
+  const moving=ordered.find(x=>x.position===30000);
+  if(moving){ordered.splice(ordered.indexOf(moving),1);ordered.splice(Math.max(0,Math.min(ordered.length,payload.position-1)),0,moving);}
+  for(let i=0;i<ordered.length;i++){const park=await supabase.from("modpack_entries").update({position:40000+i}).eq("id",ordered[i].id);if(park.error)throw park.error;}
+  for(let i=0;i<ordered.length;i++){const place=await supabase.from("modpack_entries").update({position:i+1}).eq("id",ordered[i].id);if(place.error)throw place.error;}
+  $("entryEditForm").classList.add("hidden");say("packEditorMessage","Load-order entry saved.");await loadEntryManager(packId);
  }catch(e){say("packEditorMessage",e.message||"Could not save entry.");}finally{button.disabled=false;}
 });
 $("closePackEditor").addEventListener("click",()=>$("packEditor").classList.add("hidden"));
