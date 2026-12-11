@@ -1,87 +1,149 @@
 <div align="center">
-  <img src="assets/images/RSW%20MODSNew%20Project%2095%20%5B2FDF7C1%5D.png" alt="RSW MODS artwork" width="220">
+  <img src="assets/images/RSW%20MODSNew%20Project%2095%20%5B2FDF7C1%5D.png" alt="MOD VAULT artwork" width="220">
   <h1>MOD VAULT</h1>
   <p><strong>A personal library of curated game modpacks.</strong></p>
   <p>
     <a href="https://rswaqar.github.io/mod-vault/">Live Website</a>
     ·
     <a href="https://github.com/RSWaqar/mod-vault">Source Repository</a>
+    ·
+    <a href="https://rswaqar.github.io/mod-vault/admin.html">Admin Control</a>
+    ·
+    <a href="https://rswaqar.github.io/mod-vault/author.html">Modpack Studio</a>
   </p>
-  <img src="https://img.shields.io/badge/status-active-20c997?style=flat-square" alt="Project status">
-  <img src="https://img.shields.io/badge/platform-GitHub%20Pages-181717?style=flat-square&logo=github" alt="Hosted on GitHub Pages">
-  <img src="https://img.shields.io/badge/license-personal%20project-ef4056?style=flat-square" alt="Personal project">
 </div>
 
 ---
 
 ## About
 
-MOD VAULT is a personal game-mod library by [@RSWaqar](https://github.com/RSWaqar). It organises handpicked mod collections into dedicated game and modpack pages.
+MOD VAULT is a personal modpack library by [@RSWaqar](https://github.com/RSWaqar). It organises complete game setups into dedicated game and modpack pages.
 
-Each entry includes its source link, description, setup notes and load-order position where applicable. MOD VAULT does not host mod files. Downloads remain on their original platforms and with their respective creators.
+The site focuses on complete modpacks. It does not host mod files. Download links point to original platforms and creators.
 
-## Live collection
+A modpack can include:
+- Target game version and DLC.
+- Curated mod selection and load order.
+- Original source links and creator attribution.
+- Dependencies, compatibility notes and installation steps.
+- Troubleshooting guidance.
+
+## Current collection
 
 ### Mount & Blade II: Bannerlord
 
-- Collection: **RSW REBUILT**
-- Game target: **Bannerlord v1.4.8**
+- Modpack: **RSW REBUILT**
+- Target: **Bannerlord v1.4.8**
 - Expansion: **War Sails**
-- Curated entries: **36 mods**
-- Load-order reference: **42 positions**, including 6 official TaleWorlds modules
+- Nexus mods: **36**
+- Official TaleWorlds modules: **6**
+- Total load-order positions: **42**
 - Curator: **@RSWaqar**
 
-Compatibility and mod files can change. Check the original mod pages before installing, follow the collection notes, and back up your saves.
+Compatibility can change. Check the original mod pages before installing and back up your saves.
 
-## Features
+## Main features
 
-- Dedicated pages for games and their modpacks.
-- Search, category filters and load-order sorting.
-- Original-source download links.
-- Mod descriptions, setup notes and author attribution.
-- Responsive dark interface with a red visual identity.
-- Static hosting through GitHub Pages.
+- Game Library with separate modpack pages.
+- Modpack submission, review and publishing.
+- Creator profiles and a public creator directory.
+- Verified creator status and submission restrictions.
+- Admin tools for games, modpacks, load orders and creators.
+- Homepage CMS with drafts, publishing and revision history.
+- Media Library with crop, zoom, reposition and rotation controls.
+- Homepage Page Builder with section ordering, visibility controls and desktop/mobile previews.
+- Separate navigation and appearance settings.
+- Responsive dark interface.
+- GitHub Pages deployment and automated site validation.
 
-## Project structure
+## Admin workspaces
+
+Admin Control separates the management areas:
+
+1. Review Queue, submitted modpacks and review actions.
+2. Game Library, game summaries and associated packs.
+3. Modpacks, metadata and load-order editing.
+4. Creators, public profiles and verification.
+5. Site Studio, homepage, media, site settings, Page Builder and revisions.
+6. Maintenance, controlled one-time data repair tools.
+
+Inside Site Settings, Navigation and Appearance have independent drafts and publishing controls.
+
+## Creator workflow
+
+1. Sign in through Modpack Studio.
+2. Create a complete modpack and add its original source links.
+3. Save the modpack as a draft.
+4. Verified creators can submit packs for review.
+5. Admin reviews and publishes approved packs.
+
+Admin accounts can manage their own packs automatically. Individual standalone mod submissions are disabled.
+
+## Nexus Mods integration
+
+Nexus metadata lookup is not enabled yet. The public application needs written approval from Nexus Mods before the API can be integrated. Until then, creators add original Nexus links manually. MOD VAULT does not bulk-copy or rehost Nexus metadata.
+
+## Backend
+
+Supabase provides:
+- Authentication and separate admin unlock sessions.
+- Modpacks and ordered modpack entries.
+- Creator profiles and verification.
+- Homepage pages, settings, drafts and revisions.
+- Public media storage.
+- Row-level security and admin-only publishing controls.
+
+The legacy RSW collection data remains available as a public read-only fallback. The old individual-mod publishing tables and RPCs are disabled.
+
+## Repository structure
 
 ```text
 mod-vault/
+├── .github/
+│   └── workflows/
+│       └── validate.yml
 ├── assets/
 │   └── images/
-│       ├── 56a0a578cad3e3be24fa9bc767f2373e.jpg
-│       ├── New Project 95 [39F2875].png
-│       ├── New Project 95 [78230A4].png
-│       └── RSW MODSNew Project 95 [2FDF7C1].png
+├── scripts/
+│   └── validate-site.mjs
+├── account.html
+├── admin.html
+├── admin.js
+├── admin.css
 ├── app.js
+├── author.html
+├── author.js
+├── authors.html
+├── authors.js
 ├── index.html
+├── profile.html
+├── profile.js
 ├── mods.json
 ├── styles.css
-├── supabase-schema.sql
-└── README.md
+├── supabase-client.js
+└── supabase-*.sql
 ```
 
-## Built with
+## Validation
 
-- HTML
-- CSS
-- JavaScript
-- JSON catalogue data
-- GitHub Pages
+Every push to `main` runs:
+- JavaScript syntax checks.
+- HTML structure checks.
+- Duplicate ID checks.
+- Local asset reference checks.
+- Admin workspace and DOM reference checks.
 
-The current public catalogue is static. The Supabase schema is included for future backend work. No live database integration or admin editor is currently claimed.
+GitHub Pages runs its own build and deployment workflow.
 
-## Updating the catalogue
+## Important project rules
 
-1. Update the mod entries in `app.js` and `mods.json`.
-2. Keep the two catalogue files in sync.
-3. Check source URLs, descriptions, load order and compatibility notes.
-4. Test the site at desktop and mobile widths.
-5. Commit and push the changes to `main`.
-
-## Image assets
-
-Keep the existing asset filenames unchanged when updating the artwork. Image paths are referenced directly by the website and repository documentation.
+- Keep the existing image filenames unchanged.
+- Do not add standalone individual mod publishing.
+- Preserve original mod creator attribution. Do not assign the pack curator as the original mod author.
+- Keep Nexus downloads on their original pages.
+- Do not enable Nexus API requests until written approval is received.
+- Test changes at desktop and mobile widths. Automated checks do not replace real-device testing.
 
 ## Credits
 
-MOD VAULT is a personal curation project. All game trademarks, mod names and downloadable files belong to their respective owners and creators. Please support original mod authors and follow each platform's terms.
+MOD VAULT is a personal curation project. Game trademarks, mod names and downloadable files belong to their respective owners and creators. Support original mod authors and follow each platform's terms.
