@@ -1,0 +1,46 @@
+name: Generate MOD VAULT SEO Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate-seo-pages.mjs"
+      - "supabase-client.js"
+      - ".github/workflows/seo-pages.yml"
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mod-vault-seo-pages
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate static pages and sitemap
+        env:
+          SUPABASE_URL: https://fwjsrquadpcajzdrllzh.supabase.co
+          SUPABASE_PUBLISHABLE_KEY: sb_publishable_sU4uD5oB9SRePidwKGl5sg_Cy-TbTKd
+        run: node scripts/generate-seo-pages.mjs
+      - name: Commit generated pages
+        run: |
+          if [[ -n "$(git status --porcelain)" ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add sitemap.xml .seo-pages-manifest.json packs creators
+            git commit -m "Build published modpack and creator SEO pages"
+            git push
+          else
+            echo "SEO pages and sitemap are already up to date."
+          fi
