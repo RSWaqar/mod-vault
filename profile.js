@@ -1,3 +1,4 @@
+import { createOfficialBadge } from "./verified-badge.js";
 import { supabase } from "./supabase-client.js";
 const root = document.getElementById("profileContent");
 const handle = new URLSearchParams(location.search).get("handle");
@@ -13,7 +14,9 @@ else {
   else {
     const hero = el("section", "profile-hero");
     hero.append(el("p", "section-kicker", "MOD VAULT / PACK CREATOR"));
-    hero.append(el("h1", "", creator.display_name));
+    const nameHeading = el("h1", "", creator.display_name);
+    if (creator.is_admin && creator.handle?.toLowerCase() === "rswaqar") nameHeading.append(createOfficialBadge());
+    hero.append(nameHeading);
     hero.append(el("p", "profile-handle", "@" + creator.handle));
     if (creator.is_admin) hero.append(el("span", "admin-role-tag admin-role-tag-premium", "✦ ADMIN"));
     if (creator.is_verified) hero.append(el("span", "verified-creator-tag", "✓ VERIFIED CREATOR"));
