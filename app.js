@@ -1,4 +1,7 @@
 import { supabase } from "./supabase-client.js";
+import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
+
+startOwnerMentionBadges(supabase);
 
 
 async function applyPublishedSiteSettings(){
@@ -122,10 +125,6 @@ const search = document.getElementById("search");
 const groupFilter = document.getElementById("groupFilter");
 const sort = document.getElementById("sort");
 const $ = (id) => document.getElementById(id);
-import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
-
-startOwnerMentionBadges(supabase);
-
 const text = (parent, tag, cls, value) => {
   const node = document.createElement(tag);
   if (cls) node.className = cls;
