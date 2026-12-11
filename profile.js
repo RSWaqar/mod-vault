@@ -15,6 +15,18 @@ else {
   if (error) fail("Could not load this creator profile: " + error.message);
   else if (!creator) fail("This creator profile does not exist or is private.");
   else {
+    const profileUrl = "https://rswaqar.github.io/mod-vault/profile.html?handle=" + encodeURIComponent(creator.handle);
+    document.title = creator.display_name + " (@" + creator.handle + ") | MOD VAULT";
+    const description = (creator.bio || "View published game modpacks by @" + creator.handle + " on MOD VAULT.").replace(/\s+/g, " ").slice(0, 155);
+    let descriptionMeta = document.querySelector('meta[name="description"]');
+    if (!descriptionMeta) { descriptionMeta = document.createElement("meta"); descriptionMeta.name = "description"; document.head.append(descriptionMeta); }
+    descriptionMeta.content = description;
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) { canonical = document.createElement("link"); canonical.rel = "canonical"; document.head.append(canonical); }
+    canonical.href = profileUrl;
+    let structured = document.getElementById("mvProfileStructuredData");
+    if (!structured) { structured = document.createElement("script"); structured.id = "mvProfileStructuredData"; structured.type = "application/ld+json"; document.head.append(structured); }
+    structured.textContent = JSON.stringify({"@context":"https://schema.org","@type":"ProfilePage","url":profileUrl,"mainEntity":{"@type":"Person","name":creator.display_name,"alternateName":"@"+creator.handle,"description":description}});
     const hero = el("section", "profile-hero");
     hero.append(el("p", "section-kicker", "MOD VAULT / PACK CREATOR"));
     const nameHeading = el("h1", "", creator.display_name);
@@ -30,7 +42,7 @@ else {
     toolbar.append(el("h2", "", "PUBLISHED MODPACKS"));
     section.append(toolbar);
     const { data: packs, error: packError } = await supabase.from("modpacks")
-      .select("id,title,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,published_at")
+      .select("id,title,slug,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,published_at")
       .eq("creator_profile_id", creator.id).eq("status", "published")
       .order("published_at", { ascending: false });
     if (packError) section.append(el("p", "admin-muted", "Could not load modpacks: " + packError.message));
@@ -40,7 +52,11 @@ else {
       for (const pack of packs) {
         const card = el("article", "submission-card");
         card.append(el("div", "submission-status", "PUBLISHED MODPACK"));
-        card.append(el("h3", "", pack.title));
+        const packHeading = el("h3", "", "");
+        const packLink = el("a", "", pack.title);
+        packLink.href = "./?pack=" + encodeURIComponent(pack.slug || "");
+        packHeading.append(packLink);
+        card.append(packHeading);
         card.append(el("div", "submission-meta", pack.game_title + " · v" + pack.game_version + (pack.dlc?.length ? " · " + pack.dlc.join(", ") : "")));
         if (pack.summary) card.append(el("p", "", pack.summary));
         if (pack.description) card.append(el("p", "", pack.description));
