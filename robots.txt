@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rswaqar.github.io/mod-vault/sitemap.xml
