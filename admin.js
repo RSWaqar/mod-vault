@@ -561,13 +561,34 @@ function getPageBuilderPayload(){
 }
 function renderBuilderPreview(){
  const preview=$("builderPreview");preview.replaceChildren();
- for(const id of builderOrder()){
-  const item=getPageBuilderPayload().sections[id];
-  const card=document.createElement("div");card.className="builder-preview-item"+(item.visible?"":" is-hidden");
-  const title=document.createElement("strong");title.textContent=(id==="hero"?"HERO":id==="library"?"GAME LIBRARY":"ABOUT")+" · "+(item.visible?"VISIBLE":"HIDDEN");
-  const detail=document.createElement("span");detail.textContent=item.title||"Untitled section";
-  const description=document.createElement("small");description.textContent=item.description||"";
-  card.append(title,detail,description);preview.append(card);
+ const data=getPageBuilderPayload();
+ for(const id of data.order){
+  const item=data.sections[id];
+  const card=document.createElement("section");
+  card.className="builder-preview-item"+(item.visible?"":" is-hidden");
+  const label=document.createElement("strong");
+  label.textContent=(id==="hero"?"HERO":id==="library"?"GAME LIBRARY":"ABOUT")+" · "+(item.visible?"VISIBLE":"HIDDEN");
+  const heading=document.createElement("h4");
+  heading.textContent=item.title||"Untitled section";
+  card.append(label,heading);
+  if(id==="hero"){
+   const imageUrl=$("homeImage").value.trim();
+   if(imageUrl){
+    const image=document.createElement("img");
+    image.src=imageUrl;image.alt="Homepage hero preview";
+    image.style.objectPosition=item.image_x+"% "+item.image_y+"%";
+    image.style.transform="rotate("+item.image_rotation+"deg)";
+    card.append(image);
+   }
+   const description=document.createElement("p");description.textContent=item.description;
+   const button=document.createElement("span");button.className="builder-preview-button";button.textContent=item.button;
+   card.append(description,button);
+  }else{
+   const kicker=document.createElement("small");kicker.textContent=item.kicker||"";
+   const description=document.createElement("p");description.textContent=item.description||"";
+   card.append(kicker,description);
+  }
+  preview.append(card);
  }
 }
 function loadPageBuilderFromFields(saved,content={}){
@@ -705,7 +726,7 @@ $("saveHomeDraft").addEventListener("click",async()=>{
   try{await saveHomeDraft()}catch(e){say("homeMessage",e.message||"Could not save draft.")}finally{b.disabled=false}
 });
 $("publishHome").addEventListener("click",async()=>{
-  const b=$("publishHome");if(!confirm("Publish these homepage fields to the CMS? The existing public website layout will not be changed by this action."))return;
+  const b=$("publishHome");if(!confirm("Publish this homepage content and Page Builder layout? This updates only the homepage."))return;
   b.disabled=true;
   try{
     await checkStudioAccess();
