@@ -101,9 +101,12 @@ async function loadStaticPackEntries() {
     creator_notes: mod.description,
     install_note: mod.install || "",
     compatibility_note: mod.compatibility || "",
-    nexus_game_domain: "mountandblade2bannerlord",
-    nexus_mod_id: mod.nexusId,
-    source_url: "https://www.nexusmods.com/mountandblade2bannerlord/mods/" + mod.nexusId
+    nexus_game_domain: mod.nexusId ? "mountandblade2bannerlord" : null,
+    nexus_mod_id: mod.nexusId || null,
+    source_url: mod.nexusId
+      ? "https://www.nexusmods.com/mountandblade2bannerlord/mods/" + mod.nexusId
+      : "",
+    link_status: mod.linkStatus || ""
   }));
   return [...downloadable, ...official].sort((a,b) => a.position - b.position);
 }
@@ -285,6 +288,8 @@ function renderEntries() {
     if (nexusUrl) {
       const a = text(card,"a","nexus",entry.source_type === "google_drive" ? "OPEN ORIGINAL PAGE" : "OPEN NEXUS MODS");
       a.href = nexusUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
+    } else if (entry.link_status) {
+      text(card,"p","muted",entry.link_status);
     }
     modList.append(card);
   }
