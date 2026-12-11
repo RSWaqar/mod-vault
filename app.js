@@ -110,8 +110,19 @@ refreshAdminNav();
 supabase.auth.onAuthStateChange(() => refreshAdminNav());
 
 const views = ["homeView", "gameView", "packView"].map(id => document.getElementById(id));
-function show(id) {
+function setRouteParam(key, value, replace = false) {
+  const url = new URL(window.location.href);
+  if (value) url.searchParams.set(key, value);
+  else url.searchParams.delete(key);
+  const method = replace ? "replaceState" : "pushState";
+  window.history[method]({}, "", url.pathname + url.search + url.hash);
+}
+function show(id, updateRoute = true) {
   views.forEach(view => view.classList.toggle("hidden", view.id !== id));
+  if (updateRoute) {
+    if (id === "homeView") { setRouteParam("pack", null); setRouteParam("game", null, true); }
+    if (id === "gameView") { setRouteParam("pack", null); setRouteParam("game", "bannerlord", true); }
+  }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.querySelectorAll("[data-home]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); show("homeView"); }));
@@ -136,14 +147,62 @@ let packs = [];
 let selectedPack = null;
 let entries = [];
 
+function setMeta(name, value, property = false) {
+  const selector = property ? 'meta[property="' + name + '"]' : 'meta[name="' + name + '"]';
+  let node = document.head.querySelector(selector);
+  if (!node) { node = document.createElement("meta"); node.setAttribute(property ? "property" : "name", name); document.head.append(node); }
+  node.content = value;
+}
+function setCanonical(url) {
+  let link = document.querySelector('link[rel="canonical"]');
+  if (!link) { link = document.createElement("link"); link.rel = "canonical"; document.head.append(link); }
+  link.href = url;
+}
+function setStructuredData(data) {
+  let node = document.getElementById("mvStructuredData");
+  if (!node) { node = document.createElement("script"); node.id = "mvStructuredData"; node.type = "application/ld+json"; document.head.append(node); }
+  node.textContent = JSON.stringify(data);
+}
+function updateHomeSeo() {
+  const url = "https://rswaqar.github.io/mod-vault/";
+  document.title = "MOD VAULT | Game Modpacks & Load Orders";
+  setMeta("description", "Discover curated PC game modpacks, version-specific load orders, DLC compatibility, dependencies and installation guides.");
+  setMeta("og:title", "MOD VAULT | Game Modpacks & Load Orders", true);
+  setMeta("og:description", "Discover curated PC game modpacks with organised load orders and installation guides.", true);
+  setMeta("og:url", url, true);
+  setCanonical(url);
+  setStructuredData({
+    "@context":"https://schema.org","@type":"WebSite","name":"MOD VAULT","url":url,
+    "description":"A public directory for curated PC game modpacks, load orders and installation guides.",
+    "potentialAction":{"@type":"SearchAction","target":url+"?q={search_term_string}","query-input":"required name=search_term_string"}
+  });
+}
+function updatePackSeo(pack) {
+  const title = (pack.title || "Game Modpack") + " | MOD VAULT";
+  const summary = (pack.summary || pack.description || "A curated game modpack with an organised load order and installation guide.").replace(/\\s+/g," ").slice(0, 155);
+  const url = "https://rswaqar.github.io/mod-vault/?pack=" + encodeURIComponent(pack.slug || "");
+  document.title = title;
+  setMeta("description", summary);
+  setMeta("og:title", title, true);
+  setMeta("og:description", summary, true);
+  setMeta("og:url", url, true);
+  setCanonical(url);
+  setStructuredData({
+    "@context":"https://schema.org","@type":"CreativeWork","name":pack.title,
+    "description":summary,"url":url,"genre":"Video game modpack",
+    "author":{"@type":"Person","name":creatorLabel(pack).replace(/^@/,"")}
+  });
+}
 function creatorLabel(pack) {
   const profile = pack.author_profiles || {};
   return profile.handle ? "@" + profile.handle : (pack.curator_handle || "@RSWaqar");
 }
-function openPack(pack) {
+function openPack(pack, fromHistory = false) {
   selectedPack = pack;
   entries = [];
-  show("packView");
+  show("packView", false);
+  if (!fromHistory && pack.slug) setRouteParam("pack", pack.slug);
+  updatePackSeo(pack);
   $("packCreatorDetail").textContent = creatorLabel(pack);
   appendOfficialBadge($("packCreatorDetail"), pack.author_profiles);
   // Older pack layout does not contain packCreatorName. Keep this optional.
@@ -397,6 +456,64 @@ function renderEntries() {
     modList.append(card);
   }
 }
+function packSearchText(pack) {
+  const profile = pack.author_profiles || {};
+  const dlc = Array.isArray(pack.dlc) ? pack.dlc.join(" ") : (pack.dlc || "");
+  return [pack.title,pack.game_title,pack.game_version,dlc,pack.summary,pack.description,
+    pack.compatibility_notes,pack.installation_guide,creatorLabel(pack),profile.display_name]
+    .filter(Boolean).join(" ").toLowerCase();
+}
+function fillDirectoryFilters() {
+  const fill = (select, values, label) => {
+    if (!select) return;
+    const current = select.value;
+    select.replaceChildren(new Option(label, ""));
+    [...new Set(values.filter(Boolean).map(String))].sort((a,b)=>a.localeCompare(b))
+      .forEach(value=>select.add(new Option(value,value)));
+    if ([...select.options].some(option=>option.value===current)) select.value=current;
+  };
+  fill(directoryGame,packs.map(p=>p.game_title),"ALL GAMES");
+  fill(directoryVersion,packs.map(p=>p.game_version),"ALL VERSIONS");
+  fill(directoryDlc,packs.flatMap(p=>Array.isArray(p.dlc)?p.dlc:(p.dlc?[p.dlc]:[])),"ALL DLC");
+  fill(directoryCreator,packs.map(p=>creatorLabel(p)),"ALL CREATORS");
+}
+function renderDirectorySearch() {
+  if (!directoryResults) return;
+  const q=(directorySearch?.value||"").trim().toLowerCase();
+  const game=directoryGame?.value||"", version=directoryVersion?.value||"", dlc=directoryDlc?.value||"", creator=directoryCreator?.value||"";
+  const active=!!(q||game||version||dlc||creator);
+  directoryResults.replaceChildren();
+  directoryResults.hidden=!active;
+  if (!active) return;
+  const matches=packs.filter(pack=>{
+    const packDlc=Array.isArray(pack.dlc)?pack.dlc:[pack.dlc||""];
+    return (!q||packSearchText(pack).includes(q)) &&
+      (!game||pack.game_title===game) &&
+      (!version||pack.game_version===version) &&
+      (!dlc||packDlc.includes(dlc)) &&
+      (!creator||creatorLabel(pack)===creator);
+  });
+  const heading=document.createElement("div"); heading.className="directory-results-heading";
+  const count=document.createElement("strong"); count.textContent=matches.length+" MODPACK"+(matches.length===1?"":"S")+" FOUND";
+  const clear=document.createElement("button"); clear.type="button"; clear.className="directory-clear"; clear.textContent="CLEAR SEARCH";
+  clear.addEventListener("click",()=>{directorySearch.value="";[directoryGame,directoryVersion,directoryDlc,directoryCreator].forEach(el=>{if(el)el.value=""});setRouteParam("q",null,true);renderDirectorySearch()});
+  heading.append(count,clear); directoryResults.append(heading);
+  if (!matches.length) { text(directoryResults,"p","muted","No published modpacks match those search terms or filters."); return; }
+  const grid=document.createElement("div"); grid.className="directory-results-grid";
+  for (const pack of matches) {
+    const card=document.createElement("article"); card.className="directory-result-card";
+    const title=document.createElement("h3"); title.textContent=pack.title;
+    const gameLine=document.createElement("p"); gameLine.textContent=[pack.game_title,pack.game_version?"Version "+pack.game_version:"",Array.isArray(pack.dlc)?pack.dlc.join(", "):pack.dlc,creatorLabel(pack)].filter(Boolean).join(" · ");
+    const summary=document.createElement("p"); summary.textContent=pack.summary||pack.description||"Curated game modpack and load order.";
+    const open=document.createElement("button"); open.type="button"; open.className="directory-open"; open.textContent="VIEW MODPACK ↗"; open.addEventListener("click",()=>openPack(pack));
+    card.append(title,gameLine,summary,open); grid.append(card);
+  }
+  directoryResults.append(grid);
+}
+function syncDirectorySearchUrl() {
+  const q=(directorySearch?.value||"").trim();
+  setRouteParam("q",q||null,true);
+}
 function renderPackCards() {
   packGrid.replaceChildren();
   if (!packs.length) { text(packGrid,"p","muted","No published modpacks are available yet."); return; }
@@ -459,8 +576,28 @@ async function loadPublicPacks() {
   const gameTitle = document.querySelector(".game-banner-copy h1");
   if (gameTitle && gameGroups[0]) gameTitle.textContent = gameGroups[0].toUpperCase();
   renderPackCards();
+  fillDirectoryFilters();
+  const params=new URLSearchParams(window.location.search);
+  if (params.has("q") && directorySearch) directorySearch.value=params.get("q")||"";
+  renderDirectorySearch();
+  const requestedPack=params.get("pack");
+  if (requestedPack) {
+    const match=packs.find(pack=>pack.slug===requestedPack);
+    if (match) openPack(match,true);
+  } else if (params.has("game")) show("gameView",false);
 }
+directorySearch?.addEventListener("input",()=>{renderDirectorySearch();syncDirectorySearchUrl()});
+[directoryGame,directoryVersion,directoryDlc,directoryCreator].forEach(el=>el?.addEventListener("change",renderDirectorySearch));
 search?.addEventListener("input",renderEntries);
 groupFilter?.addEventListener("change",renderEntries);
 sort?.addEventListener("change",renderEntries);
+updateHomeSeo();
+window.addEventListener("popstate",()=>{
+  const params=new URLSearchParams(window.location.search);
+  const slug=params.get("pack");
+  if(slug){const pack=packs.find(item=>item.slug===slug);if(pack){openPack(pack,true);return}}
+  if(params.has("game")){show("gameView",false);return}
+  show("homeView",false);
+  if(directorySearch){directorySearch.value=params.get("q")||"";renderDirectorySearch()}
+});
 loadPublicPacks();
