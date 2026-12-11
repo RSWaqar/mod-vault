@@ -1,7 +1,8 @@
 import { createOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
 
-startOwnerMentionBadges(supabase);
 import { supabase } from "./supabase-client.js";
+
+startOwnerMentionBadges(supabase);
 const root = document.getElementById("profileContent");
 const handle = new URLSearchParams(location.search).get("handle");
 const el = (tag, cls, value) => { const item = document.createElement(tag); if (cls) item.className = cls; if (value !== undefined) item.textContent = value; return item; };
