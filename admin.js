@@ -447,7 +447,7 @@ document.querySelectorAll("[data-studio-tab]").forEach(button => button.addEvent
   studioTab(button.dataset.studioTab);
   if (button.dataset.studioTab === "media") loadMediaLibrary().catch(e => say("mediaMessage",e.message));
   if (button.dataset.studioTab === "settings") loadSiteSettings().catch(e => say("siteSettingsMessage",e.message));
-  if (button.dataset.studioTab === "builder") loadPageBuilderFromFields();
+  if (button.dataset.studioTab === "builder") renderBuilderPreview();
   if (button.dataset.studioTab === "history") loadRevisions().catch(e => say("homeMessage",e.message));
 }));
 function updateHomePreview() {
