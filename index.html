@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#111214">
-<meta name="description" content="MOD VAULT by @RSWaqar. Browse curated game modpacks, mod details, setup notes and load orders.">
+<meta name="description" content="Discover curated PC game modpacks, version-specific load orders, DLC compatibility, dependencies and installation guides.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="https://rswaqar.github.io/mod-vault/">
+<meta property="og:url" content="https://rswaqar.github.io/mod-vault/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="MOD VAULT | Game Modpacks & Load Orders">
 <meta property="og:description" content="Plan, organise and share complete game modpacks with clear load orders and installation guides.">
@@ -27,6 +30,18 @@
 <section id="homeView" class="view">
 <section class="masthead" data-cms-section="hero"><div class="mast-content"><p class="kicker"><i></i> PLAYER-CURATED MOD COLLECTIONS</p><h1 id="cmsHeroTitle">BUILD YOUR<br><em>OWN WORLD.</em></h1><p><span id="cmsHeroDescription">Find ready-to-use modpacks with organised load orders, version details, dependencies and clear installation guides.</span></p><button class="red-button" id="cmsHeroButton" onclick="document.getElementById('openGame').click()">EXPLORE THE LIBRARY <b>↗</b></button><img class="mast-art" id="cmsHeroImage" src="assets/images/New%20Project%2095%20%5B39F2875%5D.png" alt="MOD VAULT 16:9 Bannerlord artwork"></div><div class="mast-caption"><span>MOD VAULT / EST. 2026</span><span>01 GAME CURRENTLY AVAILABLE</span></div></section>
 <section class="home-library" id="library" data-cms-section="library"><div class="section-bar"><div><p class="section-kicker" id="cmsLibraryKicker">THE COLLECTION</p><h2 id="cmsLibraryTitle">AVAILABLE GAMES</h2></div><span class="section-count" id="homeGameCount">LOADING</span></div>
+<section class="directory-search" aria-label="Search published modpacks">
+  <div class="directory-search-title"><p class="section-kicker">FIND YOUR NEXT BUILD</p><h3>SEARCH MOD VAULT</h3><p>Search published modpacks by name, game, version, DLC, creator or description.</p></div>
+  <label class="sr-only" for="directorySearch">Search all published modpacks</label>
+  <input id="directorySearch" type="search" autocomplete="off" placeholder="Search modpacks, games, versions, creators...">
+  <div class="directory-filters">
+    <label><span>GAME</span><select id="directoryGame"><option value="">ALL GAMES</option></select></label>
+    <label><span>GAME VERSION</span><select id="directoryVersion"><option value="">ALL VERSIONS</option></select></label>
+    <label><span>DLC</span><select id="directoryDlc"><option value="">ALL DLC</option></select></label>
+    <label><span>CREATOR</span><select id="directoryCreator"><option value="">ALL CREATORS</option></select></label>
+  </div>
+  <div id="directoryResults" class="directory-results" hidden></div>
+</section>
 <button class="game-feature" id="openGame"><img src="assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg" alt="RSW REBUILT Bannerlord collection artwork"><span class="feature-gradient"></span><span class="feature-copy"><span class="red-label">AVAILABLE NOW</span><strong>MOUNT &amp; BLADE II:<br>BANNERLORD</strong><small>1 MODPACK AVAILABLE · WAR SAILS DLC</small></span><span class="feature-arrow">↗</span></button><p class="coming-soon" id="cmsLibraryDescription">MORE WORLDS WILL BE ADDED AS NEW PERSONAL COLLECTIONS ARE READY.</p></section>
 
 <section class="about-strip" id="about" data-cms-section="about"><div><p class="section-kicker" id="cmsAboutKicker">WHAT IS MOD VAULT?</p><h2 id="cmsAboutTitle">MODPACKS, MADE CLEAR.<br><span>NO MOD FILE HOSTING.</span></h2></div><p id="cmsAboutDescription">MOD VAULT helps players organise complete game setups. Each pack includes its target game version, DLC, mod selection, load order, dependencies, compatibility notes and installation steps. Mod pages and downloads stay on their original platforms.</p></section>
@@ -72,5 +87,5 @@
 </aside></div>
 <footer class="site-footer"><a class="brand footer-brand" href="#" data-home><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>MODPACK PLANNING & LOAD ORDERS</small></span></a><span>CURATED BY @RSWAQAR</span><span>MOD FILES BELONG TO THEIR RESPECTIVE AUTHORS.</span></footer>
 </section>
-</main><script type="module" src="app.js?v=owner-identity-2"></script>
+</main><script type="module" src="app.js?v=public-search-seo-1"></script>
 </body></html>
