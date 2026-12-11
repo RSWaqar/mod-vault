@@ -431,6 +431,7 @@ $("signOut").addEventListener("click", async () => {
   say("loginMessage", "Signed out.");
 });
 await checkSession();
+if (!$('dashboard').classList.contains('hidden')) loadHomeDraft().catch(e => say('homeMessage',e.message));
 setInterval(async () => {
   if ($("dashboard").classList.contains("hidden")) return;
   try {
