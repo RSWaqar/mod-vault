@@ -15,7 +15,7 @@ else {
   if (error) fail("Could not load this creator profile: " + error.message);
   else if (!creator) fail("This creator profile does not exist or is private.");
   else {
-    const profileUrl = "https://rswaqar.github.io/mod-vault/profile.html?handle=" + encodeURIComponent(creator.handle);
+    const profileUrl = "https://rswaqar.github.io/mod-vault/creators/" + encodeURIComponent(creator.handle) + "/";
     document.title = creator.display_name + " (@" + creator.handle + ") | MOD VAULT";
     const description = (creator.bio || "View published game modpacks by @" + creator.handle + " on MOD VAULT.").replace(/\s+/g, " ").slice(0, 155);
     let descriptionMeta = document.querySelector('meta[name="description"]');
@@ -54,7 +54,7 @@ else {
         card.append(el("div", "submission-status", "PUBLISHED MODPACK"));
         const packHeading = el("h3", "", "");
         const packLink = el("a", "", pack.title);
-        packLink.href = "./?pack=" + encodeURIComponent(pack.slug || "");
+        packLink.href = "./packs/" + encodeURIComponent(pack.slug || "") + "/";
         packHeading.append(packLink);
         card.append(packHeading);
         card.append(el("div", "submission-meta", pack.game_title + " · v" + pack.game_version + (pack.dlc?.length ? " · " + pack.dlc.join(", ") : "")));
