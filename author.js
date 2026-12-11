@@ -1,4 +1,5 @@
 import { supabase } from "./supabase-client.js";
+import { appendOfficialBadge } from "./verified-badge.js";
 const $ = id => document.getElementById(id);
 let registerMode = false, currentUser = null, currentProfile = null, packs = [];
 
@@ -40,7 +41,7 @@ async function showWorkspace() {
   if (userError) throw userError;
   if (!user) { showLogin(); return; }
   const { data: profile, error } = await supabase.from("author_profiles")
-    .select("id,handle,display_name,bio,is_admin,is_verified").eq("user_id", user.id).maybeSingle();
+    .select("id,handle,display_name,bio,is_admin,is_verified,is_owner").eq("user_id", user.id).maybeSingle();
   if (error) throw error;
   currentUser = user;
   currentProfile = profile;
@@ -55,6 +56,7 @@ async function showWorkspace() {
   $("workspace").classList.remove("hidden");
   $("welcomeTitle").textContent = "WELCOME, " + profile.display_name.toUpperCase();
   $("profileName").textContent = profile.display_name;
+  appendOfficialBadge($("profileName"), profile);
   $("profileHandle").textContent = "@" + profile.handle;
   $("profileRole").hidden = !profile.is_admin;
   $("profileRole").textContent = profile.is_admin ? "✦ ADMIN" : (profile.is_verified ? "✓ VERIFIED CREATOR" : "CREATOR · VERIFICATION REQUIRED");
