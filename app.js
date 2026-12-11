@@ -1,6 +1,41 @@
 import { supabase } from "./supabase-client.js";
 
 
+async function applyPublishedSiteSettings(){
+  try{
+    const {data,error}=await supabase.from("site_settings").select("setting_key,value").in("setting_key",["navigation","appearance"]);
+    if(error)throw error;
+    const settings=Object.fromEntries((data||[]).map(row=>[row.setting_key,row.value]));
+    const nav=settings.navigation?.items;
+    const navRoot=document.querySelector(".main-nav");
+    if(navRoot&&Array.isArray(nav)){
+      const known=new Map(Array.from(navRoot.querySelectorAll("[data-nav-id]")).map(el=>[el.dataset.navId,el]));
+      const ordered=nav.filter(item=>known.has(item.id)).sort((a,b)=>(Number(a.order)||99)-(Number(b.order)||99));
+      for(const item of ordered){
+        const el=known.get(item.id);
+        el.textContent=String(item.label||el.textContent).slice(0,24);
+        el.hidden=item.visible===false;
+        navRoot.append(el);
+      }
+    }
+    const appearance=settings.appearance||{};
+    const accents={
+      red:["#f0444f","#b92331"],
+      blue:["#4c9fff","#2058b4"],
+      purple:["#a78bfa","#6d45c2"],
+      green:["#43c98a","#16845b"],
+      amber:["#f2b84b","#b7791f"]
+    };
+    const selected=accents[appearance.accent]||accents.red;
+    document.documentElement.style.setProperty("--red",selected[0]);
+    document.documentElement.style.setProperty("--red2",selected[1]);
+    document.documentElement.dataset.corners=appearance.corners==="soft"?"soft":"square";
+  }catch(error){
+    console.warn("MOD VAULT site settings could not be loaded. Existing navigation and appearance remain active.",error);
+  }
+}
+applyPublishedSiteSettings();
+
 async function applyPublishedHomeContent() {
   try {
     const {data,error}=await supabase.from("site_pages").select("content").eq("slug","home").maybeSingle();
