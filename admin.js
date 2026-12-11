@@ -132,7 +132,16 @@ async function loadAuthorManager(){
 }
 async function updateAuthor(id,changes,button){
  button.disabled=true;
- try{await checkStudioAccess();const {error}=await supabase.from("author_profiles").update(changes).eq("id",id);if(error)throw error;await loadAuthorManager();say("dashboardMessage","Creator profile updated.");}
+ try{
+  await checkStudioAccess();
+  if(Object.prototype.hasOwnProperty.call(changes,"is_verified")){
+   const {data,error}=await supabase.rpc("set_mod_vault_author_verified",{p_profile_id:id,p_is_verified:changes.is_verified});
+   if(error)throw error;if(!data)throw new Error("Creator profile was not found.");
+  }else{
+   const {error}=await supabase.from("author_profiles").update(changes).eq("id",id);if(error)throw error;
+  }
+  await loadAuthorManager();say("dashboardMessage","Creator profile updated.");
+ }
  catch(e){say("dashboardMessage",e.message||"Could not update creator.");button.disabled=false;}
 }
 $("refreshAuthors").addEventListener("click",()=>loadAuthorManager().catch(e=>say("dashboardMessage",e.message)));
