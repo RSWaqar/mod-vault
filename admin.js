@@ -196,6 +196,23 @@ async function applyRswRebuiltPdfAudit(button) {
     const {data:separatismRows,error:separatismError} = await supabase.from("modpack_entries").update({install_note:"MCM rule: Set Chaos Start to OFF so the campaign map starts normally instead of fragmenting immediately."}).eq("modpack_id",pack.id).eq("position",37).select("id");
     if(separatismError) throw separatismError;
     if(separatismRows?.length !== 1) throw new Error("Separatism setting note did not update.");
+    const nexusReplacements = [
+      {position:25,title:"REGGIE'S Civilian Equipment",nexus_mod_id:10614,source_url:"https://www.nexusmods.com/mountandblade2bannerlord/mods/10614",install_note:"Install the main file. Load after all armor and weapon additions. Requires Bannerlord.Harmony.",compatibility_note:"Supports Bannerlord 1.3.15 and newer according to the Nexus page. Its runtime item handling is designed to include vanilla, War Sails and mod-added equipment. Confirm the installed release against Bannerlord v1.4.8."},
+      {position:26,title:"Jerkins of Gondor (including Female version)",nexus_mod_id:14378,source_url:"https://www.nexusmods.com/mountandblade2bannerlord/mods/14378",install_note:"Install the JerkinsOfGondor main module. If using Tales from the Age of Men, follow the separate file-copy instructions on the Nexus page.",compatibility_note:"A standalone Gondorian clothing addition. The Nexus page describes it as a first-version release and notes that some models may clip and the female mesh is still a work in progress. Check its current requirements before enabling."},
+      {position:27,title:"Cloth Physics Everywhere",nexus_mod_id:14597,source_url:"https://www.nexusmods.com/mountandblade2bannerlord/mods/14597",install_note:"Install the main file below Harmony, MCM and the native modules. Configure optional cape simulation in MCM only if wanted.",compatibility_note:"The Nexus file page lists Bannerlord v1.4.8. Requires Harmony and Mod Configuration Menu v5. The optional extended battle-cape setting can cost FPS in large battles and is off by default. This adds cloth simulation, not new cape items."}
+    ];
+    for (const replacement of nexusReplacements) {
+      const {data,error} = await supabase.from("modpack_entries").update({
+        title:replacement.title,
+        nexus_game_domain:"mountandblade2bannerlord",
+        nexus_mod_id:replacement.nexus_mod_id,
+        source_url:replacement.source_url,
+        install_note:replacement.install_note,
+        compatibility_note:replacement.compatibility_note
+      }).eq("modpack_id",pack.id).eq("position",replacement.position).eq("entry_type","nexus_mod").select("id");
+      if(error) throw error;
+      if(data?.length !== 1) throw new Error("Could not update replacement at position " + replacement.position + ". Stop and inspect the load order.");
+    }
     const {data:officialRows,error:officialError} = await supabase.from("modpack_entries").update({creator_notes:"Official base-game or War Sails DLC module maintained by TaleWorlds."}).eq("modpack_id",pack.id).gte("position",7).lte("position",12).select("id");
     if(officialError) throw officialError;
     if(officialRows?.length !== 6) throw new Error("Official module notes did not update across all six entries.");
