@@ -332,7 +332,6 @@ async function checkSession() {
 
   showDashboard();
   await loadPacks();
-  await loadSiteSettings();
   say("dashboardMessage", "Your existing admin session has been restored.");
 }
 $("loginForm").addEventListener("submit", async event => {
