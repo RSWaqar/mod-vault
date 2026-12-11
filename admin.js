@@ -618,6 +618,15 @@ function setupPageBuilder(){
   root.insertBefore(source,event.clientY<rect.top+rect.height/2?target:target.nextSibling);
  });
  $("builderSectionList").addEventListener("drop",event=>{event.preventDefault();renderBuilderPreview()});
+ $("builderSectionList").addEventListener("click",event=>{
+  const button=event.target.closest("[data-builder-move]");
+  if(!button)return;
+  const card=button.closest("[data-builder-section]");
+  const root=$("builderSectionList");
+  if(button.dataset.builderMove==="up"&&card.previousElementSibling)root.insertBefore(card,card.previousElementSibling);
+  if(button.dataset.builderMove==="down"&&card.nextElementSibling)root.insertBefore(card.nextElementSibling,card);
+  renderBuilderPreview();
+ });
  $("builderSectionList").addEventListener("input",event=>{
   if(event.target.matches("input,textarea")){if(event.target.id.startsWith("builderHero"))syncBuilderHeroToHomepage();renderBuilderPreview()}
  });
@@ -644,7 +653,7 @@ async function loadHomeDraft() {
     record=published.data;
   }
   const content=record?.content || {};
-  $("homeTitle").value=content.hero_title || record?.title || "MOD VAULT";
+  $("homeTitle").value=content.hero_title || record?.title || "BUILD YOUR OWN WORLD.";
   $("homeDescription").value=content.hero_description || "";
   $("homeButton").value=content.button_label || "EXPLORE LIBRARY";
   $("homeImage").value=content.hero_image_url || "";
