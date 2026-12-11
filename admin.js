@@ -438,7 +438,7 @@ let cropObjectUrl = null;
 function studioTab(name) {
   document.querySelectorAll("[data-studio-tab]").forEach(button => button.classList.toggle("active", button.dataset.studioTab === name));
   document.querySelectorAll(".studio-view").forEach(panel => {
-    const active = panel.id === ({home:"studioHome",media:"studioMedia",settings:"studioSettings",history:"studioHistory"}[name]);
+    const active = panel.id === ({home:"studioHome",media:"studioMedia",settings:"studioSettings",builder:"studioBuilder",history:"studioHistory"}[name]);
     panel.hidden = !active;
     panel.classList.toggle("active", active);
   });
@@ -447,6 +447,7 @@ document.querySelectorAll("[data-studio-tab]").forEach(button => button.addEvent
   studioTab(button.dataset.studioTab);
   if (button.dataset.studioTab === "media") loadMediaLibrary().catch(e => say("mediaMessage",e.message));
   if (button.dataset.studioTab === "settings") loadSiteSettings().catch(e => say("siteSettingsMessage",e.message));
+  if (button.dataset.studioTab === "builder") loadPageBuilderFromFields();
   if (button.dataset.studioTab === "history") loadRevisions().catch(e => say("homeMessage",e.message));
 }));
 function updateHomePreview() {
@@ -543,6 +544,102 @@ $("publishSiteSettings").addEventListener("click",async()=>{
     say("siteSettingsMessage","Navigation and appearance settings published. Refresh the public site to see them.");
   }catch(e){say("siteSettingsMessage",e.message||"Could not publish settings.")}finally{b.disabled=false}
 });
+const builderDefaults={
+  hero:{visible:true,order:1,title:"BUILD YOUR OWN WORLD.",description:"Find ready-to-use modpacks with organised load orders, version details, dependencies and clear installation guides.",button:"EXPLORE THE LIBRARY"},
+  library:{visible:true,order:2,kicker:"THE COLLECTION",title:"AVAILABLE GAMES",description:"MORE WORLDS WILL BE ADDED AS NEW PERSONAL COLLECTIONS ARE READY."},
+  about:{visible:true,order:3,kicker:"WHAT IS MOD VAULT?",title:"MODPACKS, MADE CLEAR. NO MOD FILE HOSTING.",description:"MOD VAULT helps players organise complete game setups. Each pack includes its target game version, DLC, mod selection, load order, dependencies, compatibility notes and installation steps. Mod pages and downloads stay on their original platforms."}
+};
+let builderDragId=null;
+function builderOrder(){return Array.from($("builderSectionList").querySelectorAll("[data-builder-section]")).map(card=>card.dataset.builderSection)}
+function getPageBuilderPayload(){
+ const items={
+  hero:{visible:$("builderHeroVisible").checked,title:$("builderHeroTitle").value.trim(),description:$("builderHeroDescription").value.trim(),button:$("builderHeroButton").value.trim()},
+  library:{visible:$("builderLibraryVisible").checked,kicker:$("builderLibraryKicker").value.trim(),title:$("builderLibraryTitle").value.trim(),description:$("builderLibraryDescription").value.trim()},
+  about:{visible:$("builderAboutVisible").checked,kicker:$("builderAboutKicker").value.trim(),title:$("builderAboutTitle").value.trim(),description:$("builderAboutDescription").value.trim()}
+ };
+ return {order:builderOrder(),sections:items};
+}
+function renderBuilderPreview(){
+ const preview=$("builderPreview");preview.replaceChildren();
+ for(const id of builderOrder()){
+  const item=getPageBuilderPayload().sections[id];
+  const card=document.createElement("div");card.className="builder-preview-item"+(item.visible?"":" is-hidden");
+  const title=document.createElement("strong");title.textContent=(id==="hero"?"HERO":id==="library"?"GAME LIBRARY":"ABOUT")+" · "+(item.visible?"VISIBLE":"HIDDEN");
+  const detail=document.createElement("span");detail.textContent=item.title||"Untitled section";
+  card.append(title,detail);preview.append(card);
+ }
+}
+function loadPageBuilderFromFields(saved,content={}){
+ const source=saved?.sections||{};
+ const hero=source.hero||{};
+ const library=source.library||{};
+ const about=source.about||{};
+ $("builderHeroVisible").checked=hero.visible!==false;
+ $("builderHeroTitle").value=hero.title||content.hero_title||$("homeTitle").value||builderDefaults.hero.title;
+ $("builderHeroDescription").value=hero.description||content.hero_description||$("homeDescription").value||builderDefaults.hero.description;
+ $("builderHeroButton").value=hero.button||content.button_label||$("homeButton").value||builderDefaults.hero.button;
+ $("builderLibraryVisible").checked=library.visible!==false;
+ $("builderLibraryKicker").value=library.kicker||builderDefaults.library.kicker;
+ $("builderLibraryTitle").value=library.title||builderDefaults.library.title;
+ $("builderLibraryDescription").value=library.description||builderDefaults.library.description;
+ $("builderAboutVisible").checked=about.visible!==false;
+ $("builderAboutKicker").value=about.kicker||builderDefaults.about.kicker;
+ $("builderAboutTitle").value=about.title||builderDefaults.about.title;
+ $("builderAboutDescription").value=about.description||builderDefaults.about.description;
+ const order=Array.isArray(saved?.order)?saved.order.filter(id=>["hero","library","about"].includes(id)):[];
+ const full=[...order,...["hero","library","about"].filter(id=>!order.includes(id))];
+ const root=$("builderSectionList");
+ full.forEach(id=>root.append(root.querySelector('[data-builder-section="'+id+'"]')));
+ renderBuilderPreview();
+}
+function syncBuilderHeroToHomepage(){
+ $("homeTitle").value=$("builderHeroTitle").value;
+ $("homeDescription").value=$("builderHeroDescription").value;
+ $("homeButton").value=$("builderHeroButton").value;
+ updateHomePreview();
+}
+function setupPageBuilder(){
+ $("builderSectionList").addEventListener("dragstart",event=>{
+  const card=event.target.closest("[data-builder-section]");if(!card)return;
+  builderDragId=card.dataset.builderSection;card.classList.add("dragging");
+  event.dataTransfer.effectAllowed="move";event.dataTransfer.setData("text/plain",builderDragId);
+ });
+ $("builderSectionList").addEventListener("dragend",event=>{
+  event.target.closest("[data-builder-section]")?.classList.remove("dragging");
+  builderDragId=null;renderBuilderPreview();
+ });
+ $("builderSectionList").addEventListener("dragover",event=>{
+  event.preventDefault();
+  const target=event.target.closest("[data-builder-section]");
+  if(!target||!builderDragId||target.dataset.builderSection===builderDragId)return;
+  const root=$("builderSectionList");
+  const source=root.querySelector('[data-builder-section="'+builderDragId+'"]');
+  const rect=target.getBoundingClientRect();
+  root.insertBefore(source,event.clientY<rect.top+rect.height/2?target:target.nextSibling);
+ });
+ $("builderSectionList").addEventListener("drop",event=>{event.preventDefault();renderBuilderPreview()});
+ $("builderSectionList").addEventListener("input",event=>{
+  if(event.target.matches("input,textarea")){if(event.target.id.startsWith("builderHero"))syncBuilderHeroToHomepage();renderBuilderPreview()}
+ });
+ $("builderSectionList").addEventListener("change",renderBuilderPreview);
+ $("builderSaveDraft").addEventListener("click",async()=>{
+  const b=$("builderSaveDraft");b.disabled=true;
+  try{syncBuilderHeroToHomepage();await saveHomeDraft();say("builderMessage","Homepage page draft saved. It is still private.");}
+  catch(e){say("builderMessage",e.message||"Could not save page draft.")}finally{b.disabled=false}
+ });
+ $("builderPublish").addEventListener("click",async()=>{
+  const b=$("builderPublish");b.disabled=true;
+  try{
+   syncBuilderHeroToHomepage();
+   const {error}=await supabase.from("site_page_drafts").upsert({page_slug:"home",title:$("homeTitle").value.trim()||"MOD VAULT",content:getHomePayload().content,updated_at:new Date().toISOString()},{onConflict:"page_slug"});
+   if(error)throw error;
+   if(!confirm("Publish this homepage layout and its content? This changes only the homepage."))return;
+   $("publishHome").click();
+   say("builderMessage","Publishing homepage. Check the homepage status above for the final result.");
+  }catch(e){say("builderMessage",e.message||"Could not prepare homepage publish.")}finally{b.disabled=false}
+ });
+}
+setupPageBuilder();
 async function loadHomeDraft() {
   await checkStudioAccess();
   const {data,error}=await supabase.from("site_page_drafts").select("title,content").eq("page_slug","home").maybeSingle();
@@ -559,13 +656,15 @@ async function loadHomeDraft() {
   $("homeButton").value=content.button_label || "EXPLORE LIBRARY";
   $("homeImage").value=content.hero_image_url || "";
   updateHomePreview();
+  loadPageBuilderFromFields(record?.content?.page_builder,content);
 }
 function getHomePayload() {
   return {title:$("homeTitle").value.trim() || "MOD VAULT",content:{
     hero_title:$("homeTitle").value.trim(),
     hero_description:$("homeDescription").value.trim(),
     button_label:$("homeButton").value.trim(),
-    hero_image_url:$("homeImage").value.trim()
+    hero_image_url:$("homeImage").value.trim(),
+    page_builder:getPageBuilderPayload()
   }};
 }
 async function saveHomeDraft() {
@@ -602,7 +701,7 @@ $("publishHome").addEventListener("click",async()=>{
     if(error)throw error;
     const del=await supabase.from("site_page_drafts").delete().eq("page_slug","home");
     if(del.error)throw del.error;
-    say("homeMessage","Homepage content published to Supabase. The public website still needs its CMS reader integration before these fields appear live.");
+    say("homeMessage","Homepage content and section layout published to the public CMS.");
   }catch(e){say("homeMessage",e.message||"Could not publish homepage content.")}finally{b.disabled=false}
 });
 function drawCrop() {
