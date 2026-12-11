@@ -783,13 +783,25 @@ function drawCrop() {
   if(ratio==="original"){targetW=960;targetH=Math.max(1,Math.round(960*cropSourceImage.height/cropSourceImage.width))}
   canvas.width=targetW;canvas.height=targetH;
   const zoom=Number($("cropZoom").value||1);
-  const scale=Math.max(targetW/cropSourceImage.width,targetH/cropSourceImage.height)*zoom;
-  const sw=targetW/scale,sh=targetH/scale;
-  const sx=(cropSourceImage.width-sw)/2,sy=(cropSourceImage.height-sh)/2;
+  const focusX=Number($("cropFocusX").value||0)/100;
+  const focusY=Number($("cropFocusY").value||0)/100;
+  const rotation=Number($("cropRotation").value||0)*Math.PI/180;
+  const cos=Math.abs(Math.cos(rotation)),sin=Math.abs(Math.sin(rotation));
+  const boundsW=cropSourceImage.width*cos+cropSourceImage.height*sin;
+  const boundsH=cropSourceImage.width*sin+cropSourceImage.height*cos;
+  const scale=Math.max(targetW/boundsW,targetH/boundsH)*zoom;
+  const maxX=Math.max(0,(boundsW*scale-targetW)/2);
+  const maxY=Math.max(0,(boundsH*scale-targetH)/2);
+  const offsetX=focusX*maxX,offsetY=focusY*maxY;
   ctx.clearRect(0,0,targetW,targetH);
-  ctx.drawImage(cropSourceImage,sx,sy,sw,sh,0,0,targetW,targetH);
+  ctx.save();
+  ctx.translate(targetW/2+offsetX,targetH/2+offsetY);
+  ctx.rotate(rotation);
+  ctx.drawImage(cropSourceImage,-cropSourceImage.width*scale/2,-cropSourceImage.height*scale/2,cropSourceImage.width*scale,cropSourceImage.height*scale);
+  ctx.restore();
   const preview=$("cropPreview");preview.src=canvas.toDataURL("image/jpeg",.92);preview.hidden=false;
 }
+
 $("mediaFile").addEventListener("change",()=>{
   const file=$("mediaFile").files?.[0];if(!file)return;
   if(file.size>10*1024*1024){say("mediaMessage","Image exceeds the 10 MB limit.");$("uploadMedia").disabled=true;return}
@@ -797,12 +809,19 @@ $("mediaFile").addEventListener("change",()=>{
   if(cropObjectUrl)URL.revokeObjectURL(cropObjectUrl);
   cropObjectUrl=URL.createObjectURL(file);cropSourceName=file.name;cropSourceType=file.type;
   const img=new Image();
-  img.onload=()=>{cropSourceImage=img;$("cropZoom").value="1";drawCrop();$("uploadMedia").disabled=false;say("mediaMessage","Crop preview ready.")};
+  img.onload=()=>{cropSourceImage=img;$("cropZoom").value="1";$("cropFocusX").value="0";$("cropFocusY").value="0";$("cropRotation").value="0";drawCrop();$("uploadMedia").disabled=false;say("mediaMessage","Crop preview ready.")};
   img.onerror=()=>say("mediaMessage","Could not read this image.");
   img.src=cropObjectUrl;
 });
 $("cropRatio").addEventListener("change",drawCrop);
 $("cropZoom").addEventListener("input",drawCrop);
+["cropFocusX","cropFocusY","cropRotation"].forEach(id=>$(id).addEventListener("input",drawCrop));
+let cropDragState=null;
+$("cropPreview").addEventListener("pointerdown",event=>{if(!cropSourceImage)return;cropDragState={x:event.clientX,y:event.clientY,focusX:Number($("cropFocusX").value),focusY:Number($("cropFocusY").value)};$("cropPreview").setPointerCapture(event.pointerId)});
+$("cropPreview").addEventListener("pointermove",event=>{if(!cropDragState)return;const preview=$("cropPreview");const dx=(event.clientX-cropDragState.x)/Math.max(1,preview.clientWidth)*200;const dy=(event.clientY-cropDragState.y)/Math.max(1,preview.clientHeight)*200;$("cropFocusX").value=String(Math.max(-100,Math.min(100,cropDragState.focusX-dx)));$("cropFocusY").value=String(Math.max(-100,Math.min(100,cropDragState.focusY-dy)));drawCrop()});
+const stopCropDrag=()=>{cropDragState=null};
+$("cropPreview").addEventListener("pointerup",stopCropDrag);
+$("cropPreview").addEventListener("pointercancel",stopCropDrag);
 $("uploadMedia").addEventListener("click",async()=>{
   const b=$("uploadMedia");if(!cropSourceImage)return;
   b.disabled=true;
