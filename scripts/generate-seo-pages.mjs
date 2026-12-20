@@ -38,6 +38,7 @@ function shell(title, description, canonical, body, schema) {
   return [
     "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
     "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
+    "<link rel=\"icon\" href=\"../../favicon.ico\" sizes=\"48x48\"><link rel=\"icon\" href=\"../../favicon.svg\" type=\"image/svg+xml\"><link rel=\"icon\" href=\"../../assets/icons/favicon-96.png\" sizes=\"96x96\" type=\"image/png\"><link rel=\"apple-touch-icon\" href=\"../../apple-touch-icon.png\"><link rel=\"manifest\" href=\"../../site.webmanifest\"><script src=\"../../fit-screen.js?v=1\"></script>",
     "<meta name=\"theme-color\" content=\"#111214\"><meta name=\"description\" content=\"" + esc(desc) + "\">",
     "<meta name=\"robots\" content=\"index,follow,max-image-preview:large\">",
     "<link rel=\"canonical\" href=\"" + esc(canonical) + "\">",

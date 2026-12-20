@@ -47,8 +47,11 @@ for (const file of htmlFiles) {
     if (/^(https?:|mailto:|tel:|#|javascript:|data:)/i.test(reference)) continue;
     let local = decodeURIComponent(reference.split("?")[0].split("#")[0]).replace(/^\.\//, "");
     if (!local) continue;
-    if (local.endsWith("/")) local += "index.html";
-    const base = path.posix.dirname(name);
+    // Site-root links (used by 404.html, which GitHub Pages serves at any path).
+    const fromRoot = local.startsWith("/mod-vault/");
+    if (fromRoot) local = local.slice("/mod-vault/".length);
+    if (local.endsWith("/") || !local) local += "index.html";
+    const base = fromRoot ? "." : path.posix.dirname(name);
     const resolved = path.posix.normalize(path.posix.join(base === "." ? "" : base, local));
     if (!relativeFiles.has(resolved)) errors.push(`${name}: missing local asset "${reference}"`);
   }

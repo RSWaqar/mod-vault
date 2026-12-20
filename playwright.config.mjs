@@ -14,8 +14,12 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI
   },
   projects: [
-    { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 900 } } },
+    { name: "desktop", testIgnore: /desktop-mode/, use: { browserName: "chromium", viewport: { width: 1280, height: 900 } } },
     // About the width of an iQOO Neo 10 screen.
-    { name: "phone", use: { browserName: "chromium", viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true } }
+    { name: "phone", testIgnore: /desktop-mode/, use: { browserName: "chromium", viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true } },
+    // A phone with a smaller Android "display size" setting (higher DPI scaling).
+    { name: "small-phone", testIgnore: /desktop-mode/, use: { browserName: "chromium", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true } },
+    // Chrome's "Desktop site" mode on a phone: a 980px-wide layout on a 412px touch screen.
+    { name: "phone-desktop-mode", testMatch: /desktop-mode/, use: { browserName: "chromium", viewport: { width: 980, height: 2178 }, screen: { width: 412, height: 915 }, isMobile: false, hasTouch: true } }
   ]
 });
