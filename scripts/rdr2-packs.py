@@ -343,14 +343,6 @@ def main():
     out.append("commit;")
     print("\n".join(out))
 
-if __name__ == "__main__":
-    if "--summary" in sys.argv:
-        for pack in PACKS:
-            rows = rows_for(pack)
-            print(pack["title"], len(rows), "entries")
-            for g, keys in pack["stages"]: print("  ", g, len(keys))
-    elif "--compact" not in sys.argv:
-        main()
 
 
 def compact_sql():
@@ -388,5 +380,109 @@ join p on p.slug = x->>'slug'
 cross join lateral jsonb_array_elements(x->'order') with ordinality o(e, n)
 cross join lateral (select j->'mods'->(o.e->>1) m) mm;"""
 
-if __name__ == "__main__" and "--compact" in sys.argv:
-    print(compact_sql())
+
+
+# ---------------------------------------------------------------------------
+# Detailed installation guide, built from each pack's own stages so the steps
+# always match the list on the page.
+# ---------------------------------------------------------------------------
+STAGE_CHECKS = {
+ "Requirements": "Launch the game, load your story save, walk around for a minute, then quit. If the game reaches your save, the framework works.",
+ "Core Fixes": "Load your save and ride into the nearest town. People, horses and wagons should be in the streets.",
+ "Textures": "Load your save and ride for about 5 minutes. Look for missing (purple or blurry) textures and watch for a crash. Large texture packs make the first load slower; that is normal.",
+ "Visuals": "Load your save and check the lighting by day and by night. Fire a gun and check the kill cam.",
+ "World": "Ride through the places these mods change (each entry says where). Trees and grass should be denser, towns cleaner, and nothing should flicker or pop in close to you.",
+ "People": "Visit Valentine or Saint Denis and check the townsfolk, your outfits in the wardrobe, and the stable horses.",
+ "Characters": "Open the wardrobe and the catalogue, then visit a stable. Check that outfits and horses look right.",
+ "Combat": "Start a small fight (a bar brawl or a hostile camp). Check ragdolls, hit reactions, holstering and the combat roll.",
+ "Gameplay": "Try two or three of the new features (sit in a chair, smoke, call your horse from far away). Read each mod's page for its key bindings.",
+ "Interface": "Check the loading screen, the minimap and the weapon wheel.",
+ "Seasons": "Sleep or wait in camp for a few in-game days and check that the season and weather change. In winter the map should be snowy; in autumn the leaves turn yellow.",
+}
+
+def stage_check(name):
+    for key, text in STAGE_CHECKS.items():
+        if key in name: return text
+    return "Load your save and play for a few minutes."
+
+def detailed_guide(pack):
+    dx12 = pack["key"] == "overhaul-plus"
+    api = "DirectX 12" if dx12 else "Vulkan"
+    rows = rows_for(pack)
+    lines = []
+    add = lines.append
+    add("This guide takes you from a clean game to the full " + pack["title"] + " build. Follow it in order. Each entry below has its own Setup note and Compatibility note; read them as you reach that entry. If a mod's own page gives different install steps, follow the mod's page for that mod.")
+    add("")
+    add("PART A - PREPARE THE GAME (once)")
+    add("A1. Check the game version. In the game folder, right-click RDR2.exe > Properties > Details. File version should be 1.0.1491.50. This works the same for Steam, Rockstar Games Launcher and Epic.")
+    add("A2. Turn off automatic game updates, because a game update stops Script Hook and most mods until they are updated too.")
+    add("  - Steam: right-click Red Dead Redemption 2 > Properties > Updates > \"Only update this game when I launch it\".")
+    add("  - Rockstar Games Launcher: Settings > My installed games > Red Dead Redemption 2 > turn off automatic updates.")
+    add("  - Epic Games: Library > Red Dead Redemption 2 > ... > Manage > turn off Auto-Update.")
+    add("A3. Find your game folder (the folder that contains RDR2.exe). Usual places:")
+    add("  - Steam: C:\\Program Files (x86)\\Steam\\steamapps\\common\\Red Dead Redemption 2")
+    add("  - Rockstar Games Launcher: C:\\Program Files\\Rockstar Games\\Red Dead Redemption 2")
+    add("  - Epic Games: C:\\Program Files\\Epic Games\\RedDeadRedemption2")
+    add("  This guide calls it the game folder.")
+    add("A4. Back up before you install anything:")
+    add("  - Your saves: copy Documents\\Rockstar Games\\Red Dead Redemption 2\\Profiles to a safe place.")
+    add("  - Your settings: copy Documents\\Rockstar Games\\Red Dead Redemption 2\\Settings\\system.xml.")
+    add("A5. If the game was modded before, remove the old mods first: delete any dinput8.dll, version.dll, ScriptHookRDR2.dll, vfs.asi and other .asi files from the game folder, and the old lml folder. Then verify the game files in your launcher.")
+    add("A6. Start the game once without mods, load your story save, then quit. This confirms the clean game works.")
+    add("A7. In the game, go to Settings > Graphics > Advanced Settings (unlock it) and set Graphics API to " + api + ". Apply, then quit the game.")
+    if dx12:
+        add("A8. Set a Windows page file of 18-20 GB, as the Dominators page asks: Windows search > \"View advanced system settings\" > Performance > Settings > Advanced > Virtual memory > Change. Untick automatic, pick your game drive, choose Custom size, enter 18432 for initial and 20480 for maximum (MB), click Set, then OK, and restart the PC.")
+        add("A9. Install 7-Zip (7-zip.org) so you can open .7z and .rar downloads.")
+    else:
+        add("A8. Install 7-Zip (7-zip.org) so you can open .7z and .rar downloads.")
+    add("Story mode only: never open Red Dead Online with these mods installed. Script Hook closes the game if you try.")
+    add("")
+    add("PART B - HOW TO INSTALL EACH KIND OF MOD")
+    add("Every download is one of these kinds. The mod's page or readme says which.")
+    add("B1. Script mods: files ending in .asi, often with an .ini file or a folder of the same name. Copy them into the game folder, next to RDR2.exe. They load through dinput8.dll.")
+    add("B2. LML mods: a folder (usually with an install.xml file, or stream/replace folders inside). Copy the whole folder into the game folder's lml folder: <game folder>\\lml\\<mod folder>. Do not copy the files out of the mod's own folder.")
+    add("B3. Mods that are both: copy the .asi and .ini next to RDR2.exe, and the mod folder into lml, as the mod's readme shows.")
+    add("B4. LML priority: open the LML Mod Manager that comes with Lenny's Mod Loader. Every LML mod shows in its list. Make sure each one is enabled, and use the up and down arrows so the list matches the order on this page. A mod lower in the manager's list overwrites one above it. When a mod's page says to tick Overwrite, tick it for that mod.")
+    add("B5. If Windows blocks a downloaded .dll or .asi: right-click the file > Properties > tick Unblock > OK.")
+    add("B6. Download the Main file of each mod unless the entry's Setup note names a different file.")
+    add("")
+    add("PART C - INSTALL THE PACK, ONE STAGE AT A TIME")
+    add("Install the entries top to bottom. After each stage, run its check before you start the next stage. If something breaks, you then know which stage caused it. Tick each entry on this page as you finish it; the ticks stay on this device.")
+    stages = []
+    for row in rows:
+        if not stages or stages[-1][0] != row["group_name"]: stages.append([row["group_name"], []])
+        stages[-1][1].append(row)
+    for n, (name, items) in enumerate(stages, 1):
+        first, last = items[0]["position"], items[-1]["position"]
+        add("")
+        add("STAGE " + str(n) + " - " + name.split(" · ", 1)[-1].upper() + " (entries " + str(first) + "-" + str(last) + ")")
+        add("  " + str(len(items)) + (" entry" if len(items) == 1 else " entries") + ", from " + items[0]["title"] + " to " + items[-1]["title"] + ".")
+        if name.endswith("Requirements"):
+            add("  How: ScriptHookRDR2 V2 - from its download, copy ScriptHookRDR2.dll and dinput8.dll into the game folder. Lenny's Mod Loader - from its download, copy vfs.asi, the lml folder and the LML Mod Manager files into the game folder, then open the LML Mod Manager and point its game folder setting at your game folder. Online Content Unlocker and Graphics.ytd Crash Fix - install as their pages describe.")
+        if "Seasons" in name:
+            add("  How: install in this exact order. Season Manager must stay the last mod in the LML Mod Manager list." if "sm" in [k for g, ks in pack["stages"] for k in ks] else "  How: install Snow (its Dynamic Seasons edition) and Autumn Vegetation 2.0 before Dynamic Seasons.")
+        add("  Check: " + stage_check(name))
+    add("")
+    add("PART D - FINISH")
+    add("D1. Open the LML Mod Manager one last time and compare its list with this page, top to bottom.")
+    add("D2. Play for 30 minutes across a few areas. If the game is stable, copy the lml folder and all .asi, .ini and .dll files you added to a backup folder. That is your known-good build.")
+    add("D3. To play without mods, move dinput8.dll, ScriptHookRDR2.dll and vfs.asi out of the game folder. Put them back to turn the mods on again.")
+    add("D4. After a game update: do not launch the game with mods. Verify the game files, then wait until ScriptHookRDR2 V2 and Lenny's Mod Loader are updated for the new build and re-check the version on this page before playing.")
+    return "\n".join(lines)
+
+# The detailed guide is the installation guide shown on each pack page.
+for _pack in PACKS:
+    _pack["install"] = detailed_guide(_pack)
+
+if __name__ == "__main__":
+    if "--summary" in sys.argv:
+        for pack in PACKS:
+            rows = rows_for(pack)
+            print(pack["title"], len(rows), "entries")
+            for g, keys in pack["stages"]: print("  ", g, len(keys))
+    elif "--compact" in sys.argv:
+        print(compact_sql())
+    elif "--guides" in sys.argv:
+        print(json.dumps({p["slug"]: p["install"] for p in PACKS}, ensure_ascii=False))
+    else:
+        main()
