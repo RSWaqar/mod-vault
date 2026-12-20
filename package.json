@@ -1,0 +1,11 @@
+{
+  "name": "mod-vault",
+  "private": true,
+  "description": "MOD VAULT static site. Only used for automatic browser tests; the site itself needs no build step.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

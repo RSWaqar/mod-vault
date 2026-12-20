@@ -65,7 +65,7 @@ async function applyPublishedHomeContent() {
       button.textContent=content.button_label+" ";
       if(arrow)button.append(arrow);
     }
-    if(image&&content.hero_image_url)image.src=content.hero_image_url;
+    if(image&&content.hero_image_url){image.closest("picture")?.querySelector("source")?.remove();image.src=content.hero_image_url;}
     const builder=content.page_builder;
     if(builder&&builder.sections){
       const sections=builder.sections;
@@ -117,18 +117,41 @@ function setRouteParam(key, value, replace = false) {
   const method = replace ? "replaceState" : "pushState";
   window.history[method]({}, "", url.pathname + url.search + url.hash);
 }
+// Games are grouped by title. The route key is the part after the colon,
+// so "Mount & Blade II: Bannerlord" keeps its existing ?game=bannerlord link.
+let currentGameKey = "";
+function gameShortName(title) {
+  const value = String(title || "");
+  return (value.includes(":") ? value.split(":").pop() : value).trim();
+}
+function gameKeyFor(title) {
+  return gameShortName(title).toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
 function show(id, updateRoute = true) {
   views.forEach(view => view.classList.toggle("hidden", view.id !== id));
   if (updateRoute) {
     if (id === "homeView") { setRouteParam("pack", null); setRouteParam("game", null, true); }
-    if (id === "gameView") { setRouteParam("pack", null); setRouteParam("game", "bannerlord", true); }
+    if (id === "gameView") { setRouteParam("pack", null); setRouteParam("game", currentGameKey || null, true); }
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 document.querySelectorAll("[data-home]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); show("homeView"); }));
 document.querySelector("[data-back-home]")?.addEventListener("click", () => show("homeView"));
-document.querySelector("[data-back-game]")?.addEventListener("click", () => show("gameView"));
+document.querySelector("[data-back-game]")?.addEventListener("click", () => openGameView(selectedPack ? gameKeyFor(selectedPack.game_title) : currentGameKey));
 document.getElementById("homeBtn")?.addEventListener("click", () => show("homeView"));
+// Phone menu: opens the main navigation below the header on small screens.
+const navToggle = document.getElementById("navToggle");
+const mainNav = document.getElementById("mainNav");
+function setNavOpen(open) {
+  if (!navToggle || !mainNav) return;
+  mainNav.classList.toggle("is-open", open);
+  navToggle.setAttribute("aria-expanded", String(open));
+  navToggle.textContent = open ? "CLOSE" : "MENU";
+}
+navToggle?.addEventListener("click", event => { event.stopPropagation(); setNavOpen(!mainNav.classList.contains("is-open")); });
+mainNav?.addEventListener("click", event => { if (event.target.closest("a")) setNavOpen(false); });
+document.addEventListener("click", event => { if (mainNav?.classList.contains("is-open") && !mainNav.contains(event.target)) setNavOpen(false); });
+document.addEventListener("keydown", event => { if (event.key === "Escape") setNavOpen(false); });
 
 const packGrid = document.getElementById("packGrid");
 const modList = document.getElementById("modList");
@@ -208,6 +231,9 @@ function creatorLabel(pack) {
 function openPack(pack, fromHistory = false) {
   selectedPack = pack;
   entries = [];
+  currentGameKey = gameKeyFor(pack.game_title);
+  const backToGame = document.querySelector("[data-back-game]");
+  if (backToGame && pack.game_title) backToGame.textContent = "← BACK TO " + gameShortName(pack.game_title).toUpperCase() + " COLLECTIONS";
   show("packView", false);
   if (!fromHistory && pack.slug) setRouteParam("pack", pack.slug);
   updatePackSeo(pack);
@@ -282,36 +308,12 @@ async function loadStaticPackEntries() {
   return [...downloadable, ...official].sort((a,b) => a.position - b.position);
 }
 
+// The database is the single source of truth for every load order, so Admin
+// Control edits appear here straight away. mods.json is only an automatic
+// backup for RSW REBUILT if the database cannot be reached or returns nothing.
 async function loadEntries(packId) {
   modList.replaceChildren(text(modList, "p", "muted", "Loading load order..."));
-
-  // RSW REBUILT's complete original list is committed in mods.json.
-  // Render it directly for the public page instead of waiting for a
-  // Supabase request. Admin and author records remain in Supabase.
-  if (selectedPack?.slug === "rsw-rebuilt") {
-    try {
-      entries = await loadStaticPackEntries();
-      const count = entries.filter(e => e.entry_type !== "official_module").length;
-      document.querySelector(".mods-heading .section-count").textContent = count + " MODS";
-      const stats = document.querySelectorAll(".overview-stats b");
-      if (stats.length >= 3) {
-        stats[0].textContent = count;
-        stats[1].textContent = entries.length - count;
-        stats[2].textContent = entries.length;
-      }
-      if (groupFilter) {
-        groupFilter.replaceChildren(new Option("ALL CATEGORIES", ""));
-        [...new Set(entries.map(e => e.group_name).filter(Boolean))]
-          .forEach(g => groupFilter.add(new Option(g, g)));
-      }
-      renderEntries();
-    } catch (recoveryError) {
-      console.error("MOD VAULT could not load the preserved RSW REBUILT list:", recoveryError);
-      modList.replaceChildren(text(modList, "p", "muted", "The preserved mod list could not be loaded. Please refresh."));
-    }
-    return;
-  }
-
+  const requestedPack = selectedPack;
   let data = null;
   let error = null;
 
@@ -325,77 +327,28 @@ async function loadEntries(packId) {
       .eq("modpack_id", packId).order("position", { ascending: true });
     data = current.data;
     error = current.error;
-
-    // If the new table is empty or unavailable, read the still-published
-    // original collection. This keeps previously published packs visible.
-    if (error || !data?.length) {
-      const { data: oldPack } = await supabase.from("collections")
-        .select("id").eq("slug", "rsw-rebuilt").eq("published", true).maybeSingle();
-      if (oldPack) {
-        const legacy = await supabase.from("collection_entries").select("*")
-          .eq("collection_id", oldPack.id).order("position", { ascending: true });
-        if (!legacy.error && legacy.data?.length) {
-          data = legacy.data.map(e => ({
-            id:e.id, position:e.position,
-            entry_type:e.entry_type === "official" ? "official_module" : "nexus_mod",
-            title:e.title, source_url:e.source_url, source_type:e.source_type,
-            group_name:e.group_name, creator_notes:e.curator_description,
-            install_note:e.install_note, compatibility_note:"",
-            optional:false, original_author:e.original_author,
-            original_author_url:e.original_author_url, nexus_summary:e.nexus_summary,
-            nexus_description:e.nexus_description, nexus_version:e.nexus_version,
-            metadata_status:e.metadata_status, nexus_mod_id:e.nexus_mod_id
-          }));
-          error = null;
-        }
-      }
-    }
   }
-  if (error) {
-    console.error("MOD VAULT load-order query failed:", error);
-  }
+  if (error) console.error("MOD VAULT load-order query failed:", error);
 
-  // RSW REBUILT has a committed recovery copy of all 36 Nexus mods and
-  // six official modules. Merge it by position with database entries so
-  // missing rows, notes or Nexus URLs cannot make the public list disappear.
-  if (selectedPack?.slug === "rsw-rebuilt") {
-    try {
-      const recovered = await loadStaticPackEntries();
-      const merged = new Map(recovered.map(entry => [entry.position, entry]));
-      for (const entry of (data || [])) {
-        const base = merged.get(entry.position) || {};
-        merged.set(entry.position, {
-          ...base,
-          ...entry,
-          title: entry.title || base.title,
-          group_name: entry.group_name || base.group_name,
-          creator_notes: entry.creator_notes || base.creator_notes,
-          install_note: entry.install_note || base.install_note,
-          source_url: entry.source_url || base.source_url,
-          nexus_game_domain: entry.nexus_game_domain || base.nexus_game_domain,
-          nexus_mod_id: entry.nexus_mod_id || base.nexus_mod_id,
-          original_author: entry.original_author || base.original_author,
-          original_author_url: entry.original_author_url || base.original_author_url
-        });
-      }
-      data = [...merged.values()].sort((a,b) => a.position - b.position);
-      error = null;
-    } catch (fallbackError) {
-      console.error("MOD VAULT static recovery failed:", fallbackError);
-    }
-  } else if (!data?.length) {
+  if (!data?.length && requestedPack?.slug === "rsw-rebuilt") {
     try {
       data = await loadStaticPackEntries();
       error = null;
+      console.warn("MOD VAULT is showing the RSW REBUILT backup list from mods.json.");
     } catch (fallbackError) {
-      console.error("MOD VAULT static recovery failed:", fallbackError);
+      console.error("MOD VAULT backup list could not be loaded:", fallbackError);
     }
   }
-  if (error && !data?.length) {
-    modList.replaceChildren(text(modList, "p", "muted", "Could not load this published modpack. Please refresh."));
+  // The visitor may have opened another pack while this one was loading.
+  if (selectedPack !== requestedPack) return;
+  if (!data?.length) {
+    modList.replaceChildren(text(modList, "p", "muted", error ? "Could not load this published modpack. Please refresh." : "This modpack has no load-order entries yet."));
     return;
   }
-  entries = data || [];
+  // Rows from the old collection tables use different field names.
+  entries = data.map(entry => (entry.entry_type === "official" || entry.entry_type === "mod")
+    ? { ...entry, entry_type: entry.entry_type === "official" ? "official_module" : "nexus_mod", creator_notes: entry.curator_description || "" }
+    : entry);
   const count = entries.filter(e => e.entry_type !== "official_module").length;
   document.querySelector(".mods-heading .section-count").textContent = count + " MODS";
   const stats = document.querySelectorAll(".overview-stats b");
@@ -446,10 +399,12 @@ function renderEntries() {
       text(details,"p","",entry.nexus_description); body.append(details);
     }
     if (entry.optional) text(body,"p","entry-version","OPTIONAL ENTRY");
-    const curator = text(body,"p","collection-curator-credit","Included in " + selectedPack.title + ", curated by " + creatorLabel(selectedPack));
+    // The owner badge already appears at the top of the pack page, so the
+    // per-mod curator line stays plain. "no-owner-badge" stops the automatic
+    // @mention badge from being added here.
+    const curator = text(body,"p","collection-curator-credit no-owner-badge","Included in " + selectedPack.title + ", curated by " + creatorLabel(selectedPack));
     const profile = selectedPack.author_profiles || {};
-    if (profile.is_owner) appendOfficialBadge(curator, profile);
-    else if (profile.is_admin) text(curator,"span","admin-role-tag admin-role-tag-premium","✦ ADMIN");
+    if (!profile.is_owner && profile.is_admin) text(curator,"span","admin-role-tag admin-role-tag-premium","✦ ADMIN");
     if (profile.handle) {
       const a = document.createElement("a"); a.href = "profile.html?handle=" + encodeURIComponent(profile.handle);
       a.textContent = "VIEW CREATOR"; curator.append(" · ",a);
@@ -529,12 +484,15 @@ function syncDirectorySearchUrl() {
 }
 function renderPackCards() {
   packGrid.replaceChildren();
-  if (!packs.length) { text(packGrid,"p","muted","No published modpacks are available yet."); return; }
-  for (const pack of packs) {
+  const gamePacks = currentGameKey ? packs.filter(pack => gameKeyFor(pack.game_title) === currentGameKey) : packs;
+  if (!gamePacks.length) { text(packGrid,"p","muted","No published modpacks are available yet."); return; }
+  for (const pack of gamePacks) {
     const card = document.createElement("article"); card.className = "pack-feature";
     const cover = document.createElement("div"); cover.className = "pack-cover";
     const img = document.createElement("img");
-    img.src = "assets/images/New%20Project%2095%20%5B78230A4%5D.png";
+    // Same artwork as a light WebP copy; the original PNG is the fallback.
+    img.src = "assets/images/New%20Project%2095%20%5B78230A4%5D.webp";
+    img.onerror = () => { img.onerror = null; img.src = "assets/images/New%20Project%2095%20%5B78230A4%5D.png"; };
     img.alt = "MOD VAULT modpack artwork"; cover.append(img);
     const copy = document.createElement("div"); copy.className = "pack-feature-copy";
     text(copy,"span","red-label","PERSONAL MODPACK");
@@ -576,19 +534,12 @@ async function loadPublicPacks() {
     }));
   }
 
-  const gameGroups = [...new Set(packs.map(p=>p.game_title).filter(Boolean))];
-  $("homeGameCount").textContent = String(gameGroups.length).padStart(2,"0") + " GAMES";
-  $("gamePackCount").textContent = packs.length + " MODPACKS";
-  const feature = document.getElementById("openGame");
-  if (feature) {
-    const gameTitle = gameGroups[0] || "NO GAMES AVAILABLE";
-    feature.querySelector(".feature-copy strong").textContent = gameTitle.toUpperCase();
-    feature.querySelector(".feature-copy small").textContent = packs.length + " PUBLISHED MODPACKS";
-    feature.onclick = () => show("gameView");
-  }
-  const gameTitle = document.querySelector(".game-banner-copy h1");
-  if (gameTitle && gameGroups[0]) gameTitle.textContent = gameGroups[0].toUpperCase();
-  renderPackCards();
+  const games = gamesInLibrary();
+  $("homeGameCount").textContent = String(games.length).padStart(2,"0") + " GAMES";
+  const caption = document.querySelector(".mast-caption span:last-child");
+  if (caption && games.length) caption.textContent = String(games.length).padStart(2,"0") + " GAME" + (games.length === 1 ? "" : "S") + " CURRENTLY AVAILABLE";
+  renderGameFeatures(games);
+  prepareGameView(resolveGame(currentGameKey));
   fillDirectoryFilters();
   const params=new URLSearchParams(window.location.search);
   if (params.has("q") && directorySearch) directorySearch.value=params.get("q")||"";
@@ -597,7 +548,89 @@ async function loadPublicPacks() {
   if (requestedPack) {
     const match=packs.find(pack=>pack.slug===requestedPack);
     if (match) openPack(match,true);
-  } else if (params.has("game")) show("gameView",false);
+  } else if (params.has("game")) openGameView(params.get("game"), true);
+}
+function gamesInLibrary() {
+  const games = new Map();
+  for (const pack of packs) {
+    if (!pack.game_title) continue;
+    const key = gameKeyFor(pack.game_title);
+    if (!games.has(key)) games.set(key, { key, title: pack.game_title, packs: [] });
+    games.get(key).packs.push(pack);
+  }
+  return [...games.values()];
+}
+// Old links such as ?game=bannerlord still resolve to the matching game.
+function resolveGame(key) {
+  const games = gamesInLibrary();
+  const wanted = String(key || "").toLowerCase();
+  return games.find(game => game.key === wanted)
+    || games.find(game => wanted && (game.key.includes(wanted) || wanted.includes(game.key)))
+    || games[0] || null;
+}
+// The game banner's own text was written for Bannerlord. Other games get neutral text.
+const gameBannerDefaults = (() => {
+  const copy = document.querySelector(".game-banner-copy");
+  if (!copy) return null;
+  return {
+    key: gameKeyFor(copy.querySelector("h1")?.textContent || ""),
+    kicker: copy.querySelector(".section-kicker")?.textContent || "",
+    blurb: copy.querySelector("p:not(.section-kicker)")?.textContent || "",
+    version: copy.querySelector(".game-version")?.textContent || ""
+  };
+})();
+function prepareGameView(game) {
+  currentGameKey = game ? game.key : "";
+  const copy = document.querySelector(".game-banner-copy");
+  if (copy && game) {
+    const heading = copy.querySelector("h1");
+    if (heading) heading.textContent = game.title.toUpperCase();
+    const kicker = copy.querySelector(".section-kicker");
+    const blurb = copy.querySelector("p:not(.section-kicker)");
+    const version = copy.querySelector(".game-version");
+    const index = gamesInLibrary().findIndex(item => item.key === game.key);
+    const useDefaults = gameBannerDefaults && gameBannerDefaults.key === game.key;
+    if (kicker) kicker.textContent = useDefaults ? gameBannerDefaults.kicker : "GAME LIBRARY / " + String(index + 1).padStart(3, "0");
+    if (blurb) blurb.textContent = useDefaults ? gameBannerDefaults.blurb : "A curated collection of modpacks for " + gameShortName(game.title) + ".";
+    if (version) {
+      const dlc = [...new Set(game.packs.flatMap(pack => Array.isArray(pack.dlc) ? pack.dlc : (pack.dlc ? [pack.dlc] : [])))];
+      version.textContent = useDefaults ? gameBannerDefaults.version : ["PC", ...dlc.map(name => name.toUpperCase() + " DLC")].join(" · ");
+    }
+  }
+  $("gamePackCount").textContent = (game ? game.packs.length : packs.length) + " MODPACKS";
+  renderPackCards();
+}
+function openGameView(key, fromHistory = false) {
+  prepareGameView(resolveGame(key));
+  show("gameView", !fromHistory);
+}
+// One feature card per game. The first card is the existing one in the page;
+// extra games get copies of it, so the design stays the same.
+function renderGameFeatures(games) {
+  const feature = document.getElementById("openGame");
+  if (!feature) return;
+  document.querySelectorAll(".game-feature[data-extra-game]").forEach(node => node.remove());
+  if (!games.length) {
+    feature.querySelector(".feature-copy strong").textContent = "NO GAMES AVAILABLE";
+    feature.querySelector(".feature-copy small").textContent = "0 PUBLISHED MODPACKS";
+    feature.onclick = () => openGameView("");
+    return;
+  }
+  let previous = feature;
+  games.forEach((game, index) => {
+    const card = index === 0 ? feature : feature.cloneNode(true);
+    if (index > 0) {
+      card.removeAttribute("id");
+      card.dataset.extraGame = "true";
+      const art = card.querySelector("img");
+      if (art) art.alt = game.title + " collection artwork";
+      previous.after(card);
+      previous = card;
+    }
+    card.querySelector(".feature-copy strong").textContent = game.title.toUpperCase();
+    card.querySelector(".feature-copy small").textContent = game.packs.length + " PUBLISHED MODPACKS";
+    card.onclick = () => openGameView(game.key);
+  });
 }
 directorySearch?.addEventListener("input",()=>{renderDirectorySearch();syncDirectorySearchUrl()});
 [directoryGame,directoryVersion,directoryDlc,directoryCreator].forEach(el=>el?.addEventListener("change",renderDirectorySearch));
@@ -609,7 +642,7 @@ window.addEventListener("popstate",()=>{
   const params=new URLSearchParams(window.location.search);
   const slug=params.get("pack");
   if(slug){const pack=packs.find(item=>item.slug===slug);if(pack){openPack(pack,true);return}}
-  if(params.has("game")){show("gameView",false);return}
+  if(params.has("game")){openGameView(params.get("game"),true);return}
   show("homeView",false);
   if(directorySearch){directorySearch.value=params.get("q")||"";renderDirectorySearch()}
 });

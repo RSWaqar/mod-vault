@@ -2,7 +2,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
 const root = process.cwd();
-const ignored = new Set([".git", "node_modules"]);
+const ignored = new Set([".git", "node_modules", "playwright-report", "test-results"]);
 const voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
 const errors = [];
 

@@ -56,7 +56,7 @@ export async function startOwnerMentionBadges(supabase) {
       while (walker.nextNode()) nodes.push(walker.currentNode);
       for (const node of nodes) {
         const parent = node.parentElement;
-        if (!parent || parent.closest("script,style,textarea,input,button,select,option,a,.official-owner-mention,.official-owner-badged")) continue;
+        if (!parent || parent.closest("script,style,textarea,input,button,select,option,a,.official-owner-mention,.official-owner-badged,.no-owner-badge")) continue;
         const value = node.nodeValue || "";
         mentionPattern.lastIndex = 0;
         if (!mentionPattern.test(value)) continue;

@@ -37,8 +37,11 @@
 
 /* Exclusive MOD VAULT owner verification seal */
 .official-mv-badge{
+  /* Scales with the text it sits next to: small beside labels, larger beside headings.
+     The badge's own font-size is its size, and every inner part is measured from it. */
+  font-size:clamp(18px,1.3em,26px);line-height:1;
   position:relative;display:inline-grid;place-items:center;flex:0 0 auto;
-  width:35px;height:35px;margin:0 0 0 9px;padding:2px;border:0;
+  width:1em;height:1em;margin:0 0 0 .26em;padding:0;border:0;
   background:transparent;box-shadow:none;overflow:visible;
   color:#fff1c9;cursor:pointer;vertical-align:middle;isolation:isolate;z-index:1;
 }
@@ -46,21 +49,21 @@
   content:"";position:absolute;inset:1px;z-index:-1;
   clip-path:polygon(50% 0,88% 13%,100% 50%,88% 87%,50% 100%,12% 87%,0 50%,12% 13%);
   background:repeating-linear-gradient(135deg,rgba(255,255,255,.09) 0 1px,transparent 1px 3px),radial-gradient(circle at 32% 22%,#fff0c2 0,#d8a94f 23%,#805321 56%,#241a12 100%);
-  box-shadow:0 0 12px rgba(218,169,79,.32),inset 0 0 0 2px rgba(25,18,12,.78);
+  box-shadow:0 0 8px rgba(218,169,79,.3),inset 0 0 0 1.5px rgba(25,18,12,.78);
   outline:1px solid #f0c879;
 }
 .official-mv-badge:focus-visible{outline:2px solid #fff0c2;outline-offset:4px}
 .official-mv-badge-mark{
-  display:grid;place-items:center;width:23px;height:23px;
+  display:grid;place-items:center;width:66%;height:66%;
   clip-path:polygon(50% 0,88% 13%,100% 50%,88% 87%,50% 100%,12% 87%,0 50%,12% 13%);
   border:1px solid rgba(255,239,194,.7);
   background:repeating-linear-gradient(45deg,rgba(255,255,255,.1) 0 1px,transparent 1px 3px),linear-gradient(145deg,#3c1118,#a72b37 52%,#410e16);
-  color:#fff0d0;font:900 16px/1 var(--display);text-shadow:0 1px 4px #16070a;
+  color:#fff0d0;font:900 .46em/1 var(--display);text-shadow:0 1px 4px #16070a;
 }
 .official-mv-badge-mark::after{
   content:"✓";position:absolute;right:-1px;bottom:-1px;display:grid;place-items:center;
-  width:11px;height:11px;border:1px solid #26180e;border-radius:50%;
-  background:#f4d58e;color:#351b13;font:900 7px/1 Arial,sans-serif;
+  width:max(7px,32%);height:max(7px,32%);border:1px solid #26180e;border-radius:50%;
+  background:#f4d58e;color:#351b13;font:900 max(5px,.44em)/1 Arial,sans-serif;
 }
 .official-mv-badge-popover{
   position:absolute;z-index:30;left:50%;bottom:calc(100% + 10px);
@@ -85,4 +88,6 @@
 @media(prefers-reduced-motion:reduce){.official-mv-badge-popover{transition:none}}
 
 .official-owner-mention{display:inline-flex;align-items:center;vertical-align:middle;white-space:nowrap}
-.official-owner-mention .official-mv-badge{margin-left:6px}
+.official-owner-mention .official-mv-badge{margin-left:5px}
+/* The ADMIN tag lines up with the text above it when it sits on its own line. */
+.author-card>.admin-role-tag,.profile-hero>.admin-role-tag{margin-left:0}

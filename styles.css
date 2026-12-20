@@ -179,3 +179,45 @@
 .directory-result-card p:nth-of-type(1){color:#e0b4b6;font-size:8px;letter-spacing:.05em}
 .directory-open{display:inline-block;margin-top:5px;padding:9px 11px;background:#a92d36;border:1px solid #d14a53;color:white;text-decoration:none;font-size:8px;font-weight:800;letter-spacing:.1em;cursor:pointer}
 @media(max-width:580px){.directory-search{padding:14px;margin:15px 0 20px}.directory-search-title h3{font-size:22px}.directory-filters{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.directory-filters select{font-size:8px;padding:9px 6px}.directory-results-grid{grid-template-columns:minmax(0,1fr)}.directory-result-card{padding:12px}}
+/* Light WebP copies of the same artwork. The <picture> wrapper takes no space; browsers without WebP keep the PNG. */
+.mast-picture{display:contents}
+.pack-cover{background-image:linear-gradient(0deg,#090c10d9,#090c1040),image-set(url("assets/images/New%20Project%2095%20%5B78230A4%5D.webp") type("image/webp"),url("assets/images/New%20Project%2095%20%5B78230A4%5D.png") type("image/png"))}
+
+/* ===== Alignment and readability fixes (2026-12-20) ===== */
+/* Header lines up with the page content at every width. */
+.topbar{padding:0 max(calc((100% - 1140px)/2),30px)}
+/* Hero panel and footer never shrink narrower than the content (laptop/tablet widths). */
+.masthead,.site-footer{margin-left:min(0px,calc((1200px - 100vw)/2));margin-right:min(0px,calc((1200px - 100vw)/2))}
+/* Footer text lines up with the content edge. */
+.site-footer{padding-left:max(24px,calc((100vw - 1200px)/2));padding-right:max(24px,calc((100vw - 1200px)/2))}
+/* The pack page uses the full width when its sidebar is hidden. */
+.pack-layout:has(>.side-column.hidden){grid-template-columns:minmax(0,1fr)}
+.author-note p,.mod-card>div>p{max-width:92ch}
+/* Phone menu button (shown only on small screens). */
+.nav-toggle{display:none}
+@media(max-width:850px){
+  .topbar{padding:0 20px}
+  .masthead{margin:0 -20px}
+  .site-footer{margin:0 -20px;padding:24px 20px}
+}
+@media(max-width:580px){
+  .topbar{padding:0 15px}
+  .masthead{margin:0 -15px}
+  .site-footer{margin:0 -15px;padding:22px 15px}
+  /* Readable minimum text sizes on phones. */
+  .brand small{font-size:7.5px}
+  .mast-caption{font-size:8px}
+  .feature-copy small{font-size:8.5px}
+  .cover-top,.cover-bottom{font-size:7.5px}
+  .feature-meta span,.pack-grid .feature-meta span{font-size:8px}
+  .banner-tags span{font-size:8px}
+  .text-link{font-size:9px}
+  .filters select,.directory-filters select{font-size:10px}
+  .top-actions .top-home{font-size:9px}
+  /* Menu: HOME moves into the menu, MENU takes its place. */
+  .top-actions #homeBtn{display:none}
+  .nav-toggle{display:inline-flex;align-items:center}
+  .main-nav.is-open{display:flex;position:absolute;top:100%;left:0;right:0;height:auto;margin:0;flex-direction:column;gap:0;padding:4px 15px 10px;background:#0b0d10f7;border-bottom:1px solid var(--line);backdrop-filter:blur(18px);z-index:40}
+  .main-nav.is-open a{padding:14px 2px;border-bottom:1px solid #1c232c;font-size:11px}
+  .main-nav.is-open a:last-child{border-bottom:0}
+}

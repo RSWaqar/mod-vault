@@ -111,6 +111,7 @@ The `supabase-*.sql` files are the record of the live database. To rebuild it, r
 10. `supabase-project-hardening.sql`
 11. `supabase-owner-identity.sql`
 12. `supabase-security-and-data-fixes-2026-12-20.sql`
+13. `supabase-audit-log-2026-12-20.sql`
 
 Do not re-run them on the live project. `supabase-admin-review.sql` is a note only. Each mod entry's original creator is the "Created by" name on its Nexus page. A profile link is added only when that name matches the Nexus uploader exactly.
 
@@ -143,6 +144,14 @@ mod-vault/
 └── supabase-*.sql
 ```
 
+## Audit log
+
+Every change to modpacks, load-order entries, creator profiles, admins and published site content is recorded automatically in `admin_audit_log`. Each record shows who made the change and, for edits, only the fields that changed. Only an unlocked admin can read it.
+
+## Data source
+
+The live pack pages read their load order from the Supabase database, so Admin Control edits appear immediately. `mods.json` is an automatic backup for RSW REBUILT, used only if the database cannot be reached.
+
 ## Validation
 
 Every push to `main` runs:
@@ -151,6 +160,8 @@ Every push to `main` runs:
 - Duplicate ID checks.
 - Local asset reference checks.
 - Admin workspace and DOM reference checks.
+
+Every push to `main` also runs browser tests (`tests/smoke.spec.mjs`) in Chromium at desktop and phone width. They open the homepage, the RSW REBUILT pack page, the game page and the creator profile, and check the load order, links, badges and layout. To run them locally: `npm ci`, `npx playwright install chromium`, then `npx playwright test`.
 
 GitHub Pages runs its own build and deployment workflow.
 
