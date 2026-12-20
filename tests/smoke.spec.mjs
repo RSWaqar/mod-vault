@@ -115,3 +115,16 @@ test("install checklist ticks, remembers after reload and resets", async ({ page
   await expect(page.locator("#modList .mod-card.is-done")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test("game and pack pages show the game artwork in their banners", async ({ page }) => {
+  await page.goto("/?game=bannerlord");
+  const gameArt = page.locator(".game-banner .banner-art");
+  await expect(gameArt).toBeVisible();
+  expect(await gameArt.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+
+  await page.goto("/?pack=rsw-rebuilt");
+  const packArt = page.locator(".pack-banner .banner-art");
+  await expect(packArt).toBeVisible();
+  expect(await packArt.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  expect(await fitsScreen(page, ".pack-banner-copy h1, .banner-tags")).toBe(true);
+});

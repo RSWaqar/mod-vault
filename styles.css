@@ -248,3 +248,14 @@
   .install-progress{padding:13px}
   .install-status{font-size:10.5px}
 }
+
+/* Game and pack banner artwork: the same picture as the game card / pack card,
+   set on the right and faded into the dark banner so the title stays readable. */
+.game-banner,.pack-banner{overflow:hidden}
+.banner-art{position:absolute;top:0;right:0;width:64%;height:100%;object-fit:cover;object-position:50% 38%;filter:brightness(.78) saturate(.85);pointer-events:none;user-select:none;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 38%);mask-image:linear-gradient(90deg,transparent,#000 38%)}
+.game-banner-shade,.pack-banner-shade{z-index:1}
+.game-banner-copy,.pack-banner-copy{z-index:2}
+@media (max-width:580px),(pointer:coarse) and (max-device-width:580px){
+  .banner-art{width:100%;object-position:50% 80%;filter:brightness(.45) saturate(.8);-webkit-mask-image:linear-gradient(90deg,#0006,#000 60%);mask-image:linear-gradient(90deg,#0006,#000 60%)}
+}
