@@ -59,19 +59,23 @@ const validCreators = creators.filter(c => handleOK(c.handle));
 const generated = [];
 const sitemap = new Map();
 const addUrl = (url,lastmod) => sitemap.set(url,dateOnly(lastmod));
-addUrl(SITE + "/",new Date());
-addUrl(SITE + "/authors.html",new Date());
+// Home and directory pages change when published content changes, not every day.
+const latest = values => values.filter(Boolean).map(v => new Date(v)).filter(d => !Number.isNaN(d.getTime())).sort((a,b) => b - a)[0] || new Date();
+addUrl(SITE + "/",latest(validPacks.map(p => p.updated_at || p.published_at)));
+addUrl(SITE + "/authors.html",latest([...validCreators.map(c => c.created_at), ...validPacks.map(p => p.updated_at || p.published_at)]));
 
 for (const pack of validPacks) {
   const slug = pack.slug;
   const creator = pack.author_profiles;
   const canonical = SITE + "/packs/" + encodeURIComponent(slug) + "/";
-  const entries = await rows("modpack_entries","select=position,entry_type,title,source_url,group_name,creator_notes,install_note,compatibility_note,optional&modpack_id=eq." + encodeURIComponent(pack.id) + "&order=position.asc");
+  const entries = await rows("modpack_entries","select=position,entry_type,title,source_url,group_name,creator_notes,install_note,compatibility_note,optional,original_author,original_author_url&modpack_id=eq." + encodeURIComponent(pack.id) + "&order=position.asc");
   const title = pack.title + " Modpack for " + pack.game_title + " | MOD VAULT";
   const description = pack.summary || (pack.title + ", a " + pack.game_title + " modpack for game version " + pack.game_version + ", curated by " + creator.display_name + ".");
   const entryHtml = entries.map(entry => [
     "<article class=\"seo-entry\"><div class=\"seo-order\">LOAD ORDER " + String(entry.position).padStart(2,"0") + " · " + esc(entry.group_name || entry.entry_type || "MOD") + "</div>",
-    "<h3>" + esc(entry.title) + "</h3>" + paragraphs(entry.creator_notes),
+    "<h3>" + esc(entry.title) + "</h3>",
+    entry.original_author ? "<p><strong>Original creator:</strong> " + (/^https:\/\/(www\.)?nexusmods\.com\//i.test(entry.original_author_url || "") ? "<a href=\"" + esc(entry.original_author_url) + "\" target=\"_blank\" rel=\"noopener noreferrer\">" + esc(entry.original_author) + "</a>" : esc(entry.original_author)) + "</p>" : "",
+    paragraphs(entry.creator_notes),
     entry.install_note ? "<p><strong>Install:</strong> " + esc(entry.install_note) + "</p>" : "",
     entry.compatibility_note ? "<p><strong>Compatibility:</strong> " + esc(entry.compatibility_note) + "</p>" : "",
     entry.optional ? "<p>Optional entry.</p>" : "",
@@ -140,7 +144,14 @@ if (fs.existsSync(manifestPath)) {
     if ((target.startsWith(path.join(ROOT,"packs")+path.sep) || target.startsWith(path.join(ROOT,"creators")+path.sep)) && fs.existsSync(target)) fs.unlinkSync(target);
   }
 }
-fs.writeFileSync(manifestPath,JSON.stringify({generatedAt:new Date().toISOString(),files:generated.sort()},null,2)+"\n");
+// Keep the previous timestamp when the file list is unchanged, so an unchanged
+// site does not produce a new commit every night.
+let generatedAt = new Date().toISOString();
+if (fs.existsSync(manifestPath)) {
+  const previous = JSON.parse(fs.readFileSync(manifestPath,"utf8"));
+  if (JSON.stringify(previous.files || []) === JSON.stringify([...generated].sort()) && previous.generatedAt) generatedAt = previous.generatedAt;
+}
+fs.writeFileSync(manifestPath,JSON.stringify({generatedAt,files:generated.sort()},null,2)+"\n");
 const xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n" +
   [...sitemap.entries()].map(([url,lastmod])=>"  <url><loc>"+url.replace(/&/g,"&amp;")+"</loc><lastmod>"+lastmod+"</lastmod></url>").join("\n") +
   "\n</urlset>\n";

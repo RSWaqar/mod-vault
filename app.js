@@ -143,6 +143,13 @@ const text = (parent, tag, cls, value) => {
   parent.append(node);
   return node;
 };
+// Only https:// links are opened from published content.
+function safeLink(value) {
+  try {
+    const url = new URL(String(value || ""), window.location.href);
+    return url.protocol === "https:" ? url.href : "";
+  } catch { return ""; }
+}
 let packs = [];
 let selectedPack = null;
 let entries = [];
@@ -180,7 +187,7 @@ function updateHomeSeo() {
 function updatePackSeo(pack) {
   const title = (pack.title || "Game Modpack") + " | MOD VAULT";
   const summary = (pack.summary || pack.description || "A curated game modpack with an organised load order and installation guide.").replace(/\s+/g," ").slice(0, 155);
-  const url = "https://rswaqar.github.io/mod-vault/?pack=" + encodeURIComponent(pack.slug || "");
+  const url = "https://rswaqar.github.io/mod-vault/packs/" + encodeURIComponent(pack.slug || "") + "/";
   document.title = title;
   setMeta("description", summary);
   setMeta("og:title", title, true);
@@ -225,9 +232,9 @@ function openPack(pack, fromHistory = false) {
   text(note, "h2", "", pack.title);
   if (pack.summary) text(note, "p", "", pack.summary);
   if (pack.description) text(note, "p", "pack-long-copy", pack.description);
-  if (pack.compatibility_notes) text(note, "p", "pack-long-copy", "COMPATIBILITY:\\n" + pack.compatibility_notes);
-  if (pack.installation_guide) text(note, "p", "pack-long-copy", "INSTALLATION GUIDE:\\n" + pack.installation_guide);
-  if (pack.troubleshooting) text(note, "p", "pack-long-copy", "TROUBLESHOOTING:\\n" + pack.troubleshooting);
+  if (pack.compatibility_notes) text(note, "p", "pack-long-copy", "COMPATIBILITY:\n" + pack.compatibility_notes);
+  if (pack.installation_guide) text(note, "p", "pack-long-copy", "INSTALLATION GUIDE:\n" + pack.installation_guide);
+  if (pack.troubleshooting) text(note, "p", "pack-long-copy", "TROUBLESHOOTING:\n" + pack.troubleshooting);
   const curatorCredit = text(note, "strong", "author-credit", "Modpack curated by " + creatorLabel(pack));
   appendOfficialBadge(curatorCredit, pack.author_profiles);
   document.querySelector(".pack-guide")?.classList.add("hidden");
@@ -267,7 +274,9 @@ async function loadStaticPackEntries() {
       ? "https://www.nexusmods.com/mountandblade2bannerlord/mods/" + mod.nexusId
       : (mod.searchUrl || ""),
     link_status: mod.linkStatus || "",
-    link_label: mod.searchUrl ? "SEARCH NEXUS FOR THIS MOD" : "OPEN NEXUS MODS"
+    link_label: mod.searchUrl ? "SEARCH NEXUS FOR THIS MOD" : "OPEN NEXUS MODS",
+    original_author: mod.originalAuthor || "",
+    original_author_url: mod.originalAuthorUrl || ""
   }));
   return [...downloadable, ...official].sort((a,b) => a.position - b.position);
 }
@@ -363,7 +372,9 @@ async function loadEntries(packId) {
           install_note: entry.install_note || base.install_note,
           source_url: entry.source_url || base.source_url,
           nexus_game_domain: entry.nexus_game_domain || base.nexus_game_domain,
-          nexus_mod_id: entry.nexus_mod_id || base.nexus_mod_id
+          nexus_mod_id: entry.nexus_mod_id || base.nexus_mod_id,
+          original_author: entry.original_author || base.original_author,
+          original_author_url: entry.original_author_url || base.original_author_url
         });
       }
       data = [...merged.values()].sort((a,b) => a.position - b.position);
@@ -415,8 +426,9 @@ function renderEntries() {
       text(body,"p","mod-author","Official module by TaleWorlds");
     } else if (entry.original_author) {
       const credit = text(body,"p","mod-author","Original creator: ");
-      if (entry.original_author_url) {
-        const link = document.createElement("a"); link.href=entry.original_author_url;
+      const authorUrl = safeLink(entry.original_author_url);
+      if (authorUrl) {
+        const link = document.createElement("a"); link.href=authorUrl;
         link.target="_blank"; link.rel="noopener noreferrer"; link.textContent=entry.original_author;
         credit.append(link);
       } else credit.append(document.createTextNode(entry.original_author));
@@ -442,11 +454,11 @@ function renderEntries() {
       a.textContent = "VIEW CREATOR"; curator.append(" · ",a);
     }
     card.append(body);
-    const nexusUrl = entry.source_url || (
+    const nexusUrl = safeLink(entry.source_url || (
       entry.nexus_game_domain && entry.nexus_mod_id
         ? "https://www.nexusmods.com/" + entry.nexus_game_domain + "/mods/" + entry.nexus_mod_id
         : ""
-    );
+    ));
     if (nexusUrl) {
       const a = text(card,"a","nexus",entry.source_type === "google_drive" ? "OPEN ORIGINAL PAGE" : (entry.link_label || "OPEN NEXUS MODS"));
       a.href = nexusUrl; a.target = "_blank"; a.rel = "noopener noreferrer";

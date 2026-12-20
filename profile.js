@@ -1,4 +1,4 @@
-import { createOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
+import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
 
 import { supabase } from "./supabase-client.js";
 
@@ -6,6 +6,11 @@ startOwnerMentionBadges(supabase);
 const root = document.getElementById("profileContent");
 const handle = new URLSearchParams(location.search).get("handle");
 const el = (tag, cls, value) => { const item = document.createElement(tag); if (cls) item.className = cls; if (value !== undefined) item.textContent = value; return item; };
+// Only https:// links are opened from published content.
+function safeLink(value) {
+  try { const url = new URL(String(value || ""), location.href); return url.protocol === "https:" ? url.href : ""; }
+  catch { return ""; }
+}
 function fail(message) { root.replaceChildren(el("p", "admin-muted", message)); }
 if (!handle) fail("No creator handle was provided.");
 else {
@@ -30,7 +35,8 @@ else {
     const hero = el("section", "profile-hero");
     hero.append(el("p", "section-kicker", "MOD VAULT / PACK CREATOR"));
     const nameHeading = el("h1", "", creator.display_name);
-    if (creator.is_owner) nameHeading.append(createOfficialBadge(creator));
+    // appendOfficialBadge marks the heading so the @mention scanner does not add a second badge.
+    if (creator.is_owner) appendOfficialBadge(nameHeading, creator);
     hero.append(nameHeading);
     hero.append(el("p", "profile-handle", "@" + creator.handle));
     if (creator.is_admin) hero.append(el("span", "admin-role-tag admin-role-tag-premium", "✦ ADMIN"));
@@ -69,9 +75,10 @@ else {
         for (const entry of entries || []) {
           const item = document.createElement("li");
           item.textContent = String(entry.position).padStart(2, "0") + ". " + entry.title + " · " + entry.group_name;
-          if (entry.source_url) {
+          const sourceUrl = safeLink(entry.source_url);
+          if (sourceUrl) {
             const link = el("a", "", " OPEN ORIGINAL PAGE ↗");
-            link.href = entry.source_url; link.target = "_blank"; link.rel = "noopener noreferrer"; item.append(link);
+            link.href = sourceUrl; link.target = "_blank"; link.rel = "noopener noreferrer"; item.append(link);
           }
           order.append(item);
         }

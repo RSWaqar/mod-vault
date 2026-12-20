@@ -5,6 +5,11 @@ startOwnerMentionBadges(supabase);
 const $ = id => document.getElementById(id);
 const say = (id, value) => { $(id).textContent = value || ""; };
 let busy = false;
+// Review links come from creator-submitted data. Only https:// links are made clickable.
+function safeReviewLink(value) {
+  try { const url = new URL(String(value || ""), location.href); return url.protocol === "https:" ? url.href : ""; }
+  catch { return ""; }
+}
 function showLogin() { $("dashboard").classList.add("hidden"); $("loginPanel").classList.remove("hidden"); }
 function showDashboard() { $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); }
 async function loadPacks() {
@@ -71,9 +76,10 @@ async function loadPacks() {
       for (const entry of entries) {
         const item = document.createElement("li");
         item.textContent = String(entry.position).padStart(2, "0") + ". " + entry.title + " · " + entry.group_name + (entry.entry_type === "official_module" ? " · OFFICIAL" : "");
-        if (entry.source_url) {
+        const sourceUrl = safeReviewLink(entry.source_url);
+        if (sourceUrl) {
           const link = document.createElement("a");
-          link.href = entry.source_url;
+          link.href = sourceUrl;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
           link.textContent = " OPEN SOURCE ↗";

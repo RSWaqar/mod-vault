@@ -95,6 +95,25 @@ Supabase provides:
 
 The legacy RSW collection data remains available as a public read-only fallback. The old individual-mod publishing tables and RPCs are disabled.
 
+### SQL file order
+
+The `supabase-*.sql` files are the record of the live database. To rebuild it, run them in this order (each file depends on the ones above it):
+
+1. `supabase-schema.sql`
+2. `supabase-admin-security.sql` (replace the sample password first)
+3. `supabase-author-admin-sync.sql`
+4. `supabase-rsw-rebuilt.sql`
+5. `supabase-modpack-overhaul.sql`
+6. `supabase-rsw-rebuilt-pdf-audit-fix.sql`
+7. `supabase-author-verification.sql`
+8. `supabase-admin-session-duration.sql`
+9. `supabase-cms-foundation.sql`
+10. `supabase-project-hardening.sql`
+11. `supabase-owner-identity.sql`
+12. `supabase-security-and-data-fixes-2026-12-20.sql`
+
+Do not re-run them on the live project. `supabase-admin-review.sql` is a note only. Each mod entry's original creator is the "Created by" name on its Nexus page. A profile link is added only when that name matches the Nexus uploader exactly.
+
 ## Repository structure
 
 ```text

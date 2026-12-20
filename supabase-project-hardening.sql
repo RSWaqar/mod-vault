@@ -35,18 +35,18 @@ grant usage on schema private to anon, authenticated;
 
 create or replace function private.is_mod_vault_admin()
 returns boolean language sql stable security definer set search_path = ''
-as $
+as $$
   select exists (select 1 from public.admin_users au where au.user_id = (select auth.uid()));
-$;
+$$;
 
 create or replace function private.is_mod_vault_admin_unlocked()
 returns boolean language sql stable security definer set search_path = ''
-as $
+as $$
   select private.is_mod_vault_admin() and exists (
     select 1 from public.admin_security_sessions s
     where s.user_id = (select auth.uid()) and s.unlocked_until > now()
   );
-$;
+$$;
 
 revoke all on function private.is_mod_vault_admin() from public;
 revoke all on function private.is_mod_vault_admin_unlocked() from public;
@@ -55,11 +55,11 @@ grant execute on function private.is_mod_vault_admin_unlocked() to anon, authent
 
 create or replace function public.is_mod_vault_admin()
 returns boolean language sql stable security invoker set search_path = ''
-as $ select private.is_mod_vault_admin(); $;
+as $$ select private.is_mod_vault_admin(); $$;
 
 create or replace function public.is_mod_vault_admin_unlocked()
 returns boolean language sql stable security invoker set search_path = ''
-as $ select private.is_mod_vault_admin_unlocked(); $;
+as $$ select private.is_mod_vault_admin_unlocked(); $$;
 
 revoke all on function public.is_mod_vault_admin() from public;
 revoke all on function public.is_mod_vault_admin_unlocked() from public;
