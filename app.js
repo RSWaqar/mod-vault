@@ -509,9 +509,14 @@ function fillDirectoryFilters() {
     if ([...select.options].some(option=>option.value===current)) select.value=current;
   };
   fill(directoryGame,packs.map(p=>p.game_title),"ALL GAMES");
-  fill(directoryVersion,packs.map(p=>p.game_version),"ALL VERSIONS");
-  fill(directoryDlc,packs.flatMap(p=>Array.isArray(p.dlc)?p.dlc:(p.dlc?[p.dlc]:[])),"ALL DLC");
-  fill(directoryCreator,packs.map(p=>creatorLabel(p)),"ALL CREATORS");
+  // Once a game is chosen, the other lists only offer what that game's packs have.
+  const game=directoryGame?.value||"";
+  const scope=game?packs.filter(p=>p.game_title===game):packs;
+  fill(directoryVersion,scope.map(p=>p.game_version),"ALL VERSIONS");
+  fill(directoryDlc,scope.flatMap(p=>Array.isArray(p.dlc)?p.dlc:(p.dlc?[p.dlc]:[])),"ALL DLC");
+  fill(directoryCreator,scope.map(p=>creatorLabel(p)),"ALL CREATORS");
+  // A game with no DLC packs has nothing to pick, so the DLC list is switched off.
+  if (directoryDlc) directoryDlc.disabled=directoryDlc.options.length<2;
 }
 function renderDirectorySearch() {
   if (!directoryResults) return;
@@ -532,7 +537,7 @@ function renderDirectorySearch() {
   const heading=document.createElement("div"); heading.className="directory-results-heading";
   const count=document.createElement("strong"); count.textContent=matches.length+" MODPACK"+(matches.length===1?"":"S")+" FOUND";
   const clear=document.createElement("button"); clear.type="button"; clear.className="directory-clear"; clear.textContent="CLEAR SEARCH";
-  clear.addEventListener("click",()=>{directorySearch.value="";[directoryGame,directoryVersion,directoryDlc,directoryCreator].forEach(el=>{if(el)el.value=""});setRouteParam("q",null,true);renderDirectorySearch()});
+  clear.addEventListener("click",()=>{directorySearch.value="";[directoryGame,directoryVersion,directoryDlc,directoryCreator].forEach(el=>{if(el)el.value=""});fillDirectoryFilters();setRouteParam("q",null,true);renderDirectorySearch()});
   heading.append(count,clear); directoryResults.append(heading);
   if (!matches.length) { text(directoryResults,"p","muted","No published modpacks match those search terms or filters."); return; }
   const grid=document.createElement("div"); grid.className="directory-results-grid";
@@ -717,7 +722,8 @@ function renderGameFeatures(games) {
   });
 }
 directorySearch?.addEventListener("input",()=>{renderDirectorySearch();syncDirectorySearchUrl()});
-[directoryGame,directoryVersion,directoryDlc,directoryCreator].forEach(el=>el?.addEventListener("change",renderDirectorySearch));
+directoryGame?.addEventListener("change",()=>{fillDirectoryFilters();renderDirectorySearch()});
+[directoryVersion,directoryDlc,directoryCreator].forEach(el=>el?.addEventListener("change",renderDirectorySearch));
 search?.addEventListener("input",renderEntries);
 groupFilter?.addEventListener("change",renderEntries);
 sort?.addEventListener("change",renderEntries);
