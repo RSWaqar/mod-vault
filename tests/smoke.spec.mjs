@@ -84,3 +84,34 @@ test("static pack page lists every entry", async ({ page }) => {
   const count = await page.locator(".seo-entry").count();
   await expect(page.locator("h2", { hasText: "Full load order" })).toContainText("(" + count + " entries)");
 });
+
+test("install checklist ticks, remembers after reload and resets", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/?pack=rsw-rebuilt");
+  const cards = page.locator("#modList .mod-card");
+  await expect(cards.first()).toBeVisible();
+  const total = await cards.count();
+  const count = page.locator("#installProgress [data-install-count]");
+  await expect(count).toHaveText("0 / " + total);
+
+  const firstCheck = cards.nth(0).locator(".install-check");
+  await firstCheck.click();
+  await cards.nth(2).locator(".install-check").click();
+  await expect(firstCheck).toHaveAttribute("aria-pressed", "true");
+  await expect(cards.nth(0)).toHaveClass(/is-done/);
+  await expect(count).toHaveText("2 / " + total);
+
+  await page.reload();
+  await expect(cards.first()).toBeVisible();
+  await expect(count).toHaveText("2 / " + total);
+  await expect(cards.nth(0).locator(".install-check")).toHaveText("✓ DONE");
+
+  // Every Nexus button and tick stays on screen.
+  expect(await fitsScreen(page, "#modList .install-check, #modList a.nexus, #installProgress")).toBe(true);
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("[data-install-reset]").click();
+  await expect(count).toHaveText("0 / " + total);
+  await expect(page.locator("#modList .mod-card.is-done")).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

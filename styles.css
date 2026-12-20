@@ -221,3 +221,30 @@
   .main-nav.is-open a{padding:14px 2px;border-bottom:1px solid #1c232c;font-size:11px}
   .main-nav.is-open a:last-child{border-bottom:0}
 }
+
+/* Install checklist */
+.install-progress{background:linear-gradient(115deg,#171d25,#12161c);border:1px solid #303b48;padding:14px 16px;margin:0 0 6px}
+.install-progress-top{display:flex;align-items:center;gap:12px}
+.install-progress .section-kicker{margin:0}
+.install-progress-top b{font:600 20px/1 var(--display);color:var(--text);letter-spacing:.03em}
+.install-reset{margin-left:auto;border:1px solid #3a4653;background:transparent;color:#aeb8c4;padding:6px 10px;font-size:9px;font-weight:800;letter-spacing:.12em;cursor:pointer}
+.install-reset:hover{border-color:var(--red);color:#fff;background:#f0444f15}
+.install-bar{height:4px;background:#232c36;margin:11px 0 9px;overflow:hidden}
+.install-bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--red2),var(--red));transition:width .25s ease}
+.install-progress.is-complete .install-bar span{background:#67d69a}
+.install-progress.is-complete .install-progress-top b{color:#67d69a}
+.install-status{margin:0;color:#9aa6b3;font-size:11px;line-height:1.6}
+.mod-actions{display:grid;gap:7px;justify-items:stretch;align-content:start}
+.mod-actions .nexus{text-align:center}
+.install-check{border:1px solid #3a4653;background:transparent;color:#aeb8c4;padding:9px 11px;font-size:8px;font-weight:800;letter-spacing:.07em;white-space:nowrap;cursor:pointer;transition:.2s}
+.install-check:hover{border-color:#67d69a;color:#fff}
+.install-check[aria-pressed="true"]{border-color:#67d69a;background:#67d69a1f;color:#8ff0b8}
+.mod-card.is-done{border-color:#2f5a44;background:linear-gradient(110deg,#141c1a,#11171a)}
+.mod-card.is-done .order{color:#67d69a}
+@media (max-width:580px),(pointer:coarse) and (max-device-width:580px){
+  .mod-actions{grid-column:2;display:flex;flex-wrap:wrap;gap:7px}
+  .mod-actions .nexus{width:auto}
+  .install-check{font-size:9px}
+  .install-progress{padding:13px}
+  .install-status{font-size:10.5px}
+}

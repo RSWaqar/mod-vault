@@ -158,6 +158,49 @@ const modList = document.getElementById("modList");
 const search = document.getElementById("search");
 const groupFilter = document.getElementById("groupFilter");
 const sort = document.getElementById("sort");
+const installProgress = document.getElementById("installProgress");
+
+// Install checklist: visitors tick entries as they install them. Ticks are kept
+// only in this browser (localStorage), per pack, and never sent anywhere.
+let installDone = new Set();
+function checklistKey(pack) { return "modvault:install-checklist:" + (pack?.id || pack?.slug || "pack"); }
+function entryKey(entry) { return String(entry.id || entry.position); }
+function loadChecklist(pack) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(checklistKey(pack)) || "[]");
+    return new Set(Array.isArray(saved) ? saved.map(String) : []);
+  } catch (error) { return new Set(); }
+}
+function saveChecklist() {
+  try {
+    const valid = new Set(entries.map(entryKey));
+    const keep = [...installDone].filter(key => valid.has(key));
+    if (keep.length) localStorage.setItem(checklistKey(selectedPack), JSON.stringify(keep));
+    else localStorage.removeItem(checklistKey(selectedPack));
+  } catch (error) { /* Private mode or storage blocked: ticks last for this visit only. */ }
+}
+function updateInstallProgress() {
+  if (!installProgress) return;
+  const total = entries.length;
+  const done = entries.filter(entry => installDone.has(entryKey(entry))).length;
+  installProgress.classList.toggle("hidden", !total);
+  installProgress.classList.toggle("is-complete", total > 0 && done === total);
+  installProgress.querySelector("[data-install-count]").textContent = done + " / " + total;
+  installProgress.querySelector("[data-install-bar]").style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+  installProgress.querySelector("[data-install-status]").textContent = total > 0 && done === total
+    ? "Every entry is ticked. Launch through BLSE and enjoy the build."
+    : "Tick each entry as you install it. Your progress is saved on this device only.";
+  installProgress.querySelector("[data-install-reset]").classList.toggle("hidden", !done);
+}
+function setEntryDone(entry, card, button, done) {
+  const key = entryKey(entry);
+  if (done) installDone.add(key); else installDone.delete(key);
+  card.classList.toggle("is-done", done);
+  button.setAttribute("aria-pressed", String(done));
+  button.textContent = done ? "✓ DONE" : "MARK DONE";
+  saveChecklist();
+  updateInstallProgress();
+}
 const $ = (id) => document.getElementById(id);
 const text = (parent, tag, cls, value) => {
   const node = document.createElement(tag);
@@ -357,6 +400,8 @@ async function loadEntries(packId) {
     stats[1].textContent = entries.length - count;
     stats[2].textContent = entries.length;
   }
+  installDone = loadChecklist(selectedPack);
+  updateInstallProgress();
   if (groupFilter) {
     groupFilter.replaceChildren(new Option("ALL CATEGORIES", ""));
     [...new Set(entries.map(e => e.group_name).filter(Boolean))].forEach(g => groupFilter.add(new Option(g, g)));
@@ -410,17 +455,25 @@ function renderEntries() {
       a.textContent = "VIEW CREATOR"; curator.append(" · ",a);
     }
     card.append(body);
+    const actions = document.createElement("div"); actions.className = "mod-actions";
     const nexusUrl = safeLink(entry.source_url || (
       entry.nexus_game_domain && entry.nexus_mod_id
         ? "https://www.nexusmods.com/" + entry.nexus_game_domain + "/mods/" + entry.nexus_mod_id
         : ""
     ));
     if (nexusUrl) {
-      const a = text(card,"a","nexus",entry.source_type === "google_drive" ? "OPEN ORIGINAL PAGE" : (entry.link_label || "OPEN NEXUS MODS"));
+      const a = text(actions,"a","nexus",entry.source_type === "google_drive" ? "OPEN ORIGINAL PAGE" : (entry.link_label || "OPEN NEXUS MODS"));
       a.href = nexusUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
     } else if (entry.link_status) {
-      text(card,"p","muted",entry.link_status);
+      text(actions,"p","muted",entry.link_status);
     }
+    const check = document.createElement("button");
+    check.type = "button"; check.className = "install-check";
+    check.setAttribute("aria-label", "Mark " + entry.title + " as done");
+    check.addEventListener("click", () => setEntryDone(entry, card, check, check.getAttribute("aria-pressed") !== "true"));
+    actions.append(check);
+    card.append(actions);
+    setEntryDone(entry, card, check, installDone.has(entryKey(entry)));
     modList.append(card);
   }
 }
@@ -637,6 +690,10 @@ directorySearch?.addEventListener("input",()=>{renderDirectorySearch();syncDirec
 search?.addEventListener("input",renderEntries);
 groupFilter?.addEventListener("change",renderEntries);
 sort?.addEventListener("change",renderEntries);
+installProgress?.querySelector("[data-install-reset]")?.addEventListener("click",()=>{
+  if (!window.confirm("Clear every tick in this checklist?")) return;
+  installDone = new Set(); saveChecklist(); renderEntries(); updateInstallProgress();
+});
 updateHomeSeo();
 window.addEventListener("popstate",()=>{
   const params=new URLSearchParams(window.location.search);
