@@ -256,7 +256,7 @@ OVERHAUL_PLUSPLUS = [
  stage("03 · Textures (Vulkan)", ["mega", "hub", "tto", "cto", "hair", "gmr", "wtu", "lanterns"]),
  stage("04 · Visuals & Effects", ["vr", "rse", "nkcf", "cine", "dirt", "blood", "particles", "gunfx", "pen"]),
  stage("05 · World & Trees", ["lod", "bdf", "dtt", "bst", "dfgw", "dfna", "annes", "cleaned"]),
- stage("06 · People, Horses & Catalogue", ["toast", "epa", "ci", "gsi", "equine", "suhm", "suhmci", "wildlife", "rededrunk", "adw", "ambgang"]),
+ stage("06 · People, Horses & Ambience", ["toast", "epa", "ci", "gsi", "equine", "suhm", "suhmci", "wildlife", "rededrunk", "adw", "ambgang"]),
  stage("07 · Combat & Animation", ["aem", "pdo", "rwao", "holster", "brawl", "roll", "shove", "dst", "tricks", "kwld", "noauto"]),
  stage("08 · Gameplay", ["currency", "crime", "masked", "stash", "dog", "bodyguard", "cats", "whistle", "props", "bank", "sing",
                         "interiors", "camp", "rpd", "smoke", "amjm", "greet", "loot", "speed",
@@ -305,6 +305,28 @@ def sql(value):
     if isinstance(value, int): return str(value)
     return "'" + str(value).replace("'", "''") + "'"
 
+def keys_in(pack):
+    return {k for _, ks in pack["stages"] for k in ks}
+
+def name_list(names):
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+def pack_note(key, compat, keys):
+    """Notes are shared by the three packs, so only name mods that this pack contains."""
+    if key == "shv2":
+        need = [n for k, n in [("spawns", "Spawns FIX"), ("currency", "Period Accurate Currency"), ("rededrunk", "Rededrunk's Ambient World"), ("masked", "Masked"), ("rem", "REM")] if k in keys]
+        return "Use this hook only." + (" " + name_list(need) + (" in this list needs V2." if len(need) == 1 else " in this list need V2.") if need else "")
+    if key == "ocu":
+        need = [n for k, n in [("toast", "Toast's Restored Pedestrian Pack"), ("tricks", "Gun Tricks"), ("bounty", "Bounty Hunting E&E"), ("jobs", "Jobs E&E")] if k in keys]
+        text = "Use this unlocker only. Do not add LITE - Multiplayer Asset Enabler as well"
+        text += " (it crashes Bounty Hunting E&E and Jobs E&E)." if "bounty" in keys else "."
+        return text + (" Needed by " + name_list(need) + "." if need else "")
+    if key == "suhm" and "crime" not in keys:
+        return compat.replace(" Crime and Law Rebalance must sit below it.", "")
+    if key == "rededrunk" and "amjm" not in keys:
+        return ""
+    return compat
+
 def rows_for(pack):
     rows, seen = [], set()
     for group, keys in pack["stages"]:
@@ -313,6 +335,7 @@ def rows_for(pack):
             assert key not in seen, (pack["slug"], key)
             seen.add(key)
             title, src, author, what, install, compat = MODS[key]
+            compat = pack_note(key, compat, keys_in(pack))
             extra = EXTRA_NOTES.get((pack["key"], key))
             if extra: compat = (compat + " " + extra).strip()
             if isinstance(src, int):

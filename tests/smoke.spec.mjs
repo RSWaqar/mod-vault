@@ -253,3 +253,20 @@ test("search filters only offer options for the chosen game", async ({ page }) =
   await expect(page.locator("#directoryVersion")).toBeDisabled();
   await expect(page.locator("#directoryCreator")).toBeDisabled();
 });
+
+test("pack and game links never show the home page first", async ({ page }) => {
+  const homeSeen = [];
+  await page.exposeFunction("__homeSeen", seen => homeSeen.push(seen));
+  await page.addInitScript(() => {
+    const check = () => { const home = document.getElementById("homeView"); if (home && home.offsetParent !== null) window.__homeSeen(true); };
+    document.addEventListener("DOMContentLoaded", check);
+    window.addEventListener("load", check);
+  });
+  await page.goto("/?pack=rsw-rdr2-overhaul-plus");
+  await expect(page.locator("#packView")).toBeVisible();
+  await expect(page.locator("#homeView")).toBeHidden();
+  await page.goto("/?game=red-dead-redemption-2");
+  await expect(page.locator("#gameView")).toBeVisible();
+  await expect(page.locator("#homeView")).toBeHidden();
+  expect(homeSeen).toEqual([]);
+});

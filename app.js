@@ -748,4 +748,4 @@ window.addEventListener("popstate",()=>{
   show("homeView",false);
   if(directorySearch){directorySearch.value=params.get("q")||"";renderDirectorySearch()}
 });
-loadPublicPacks();
+loadPublicPacks().finally(()=>document.documentElement.classList.remove("route-pending"));
