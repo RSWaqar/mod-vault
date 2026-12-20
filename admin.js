@@ -7,7 +7,8 @@ const say = (id, value) => { $(id).textContent = value || ""; };
 let busy = false;
 // Review links come from creator-submitted data. Only https:// links are made clickable.
 function safeReviewLink(value) {
-  try { const url = new URL(String(value || ""), location.href); return url.protocol === "https:" ? url.href : ""; }
+  if (!value) return "";
+  try { const url = new URL(String(value)); return url.protocol === "https:" ? url.href : ""; }
   catch { return ""; }
 }
 function showLogin() { $("dashboard").classList.add("hidden"); $("loginPanel").classList.remove("hidden"); }

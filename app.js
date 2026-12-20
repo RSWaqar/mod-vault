@@ -146,7 +146,8 @@ const text = (parent, tag, cls, value) => {
 // Only https:// links are opened from published content.
 function safeLink(value) {
   try {
-    const url = new URL(String(value || ""), window.location.href);
+    if (!value) return "";
+    const url = new URL(String(value));
     return url.protocol === "https:" ? url.href : "";
   } catch { return ""; }
 }

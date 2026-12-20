@@ -8,7 +8,8 @@ const handle = new URLSearchParams(location.search).get("handle");
 const el = (tag, cls, value) => { const item = document.createElement(tag); if (cls) item.className = cls; if (value !== undefined) item.textContent = value; return item; };
 // Only https:// links are opened from published content.
 function safeLink(value) {
-  try { const url = new URL(String(value || ""), location.href); return url.protocol === "https:" ? url.href : ""; }
+  if (!value) return "";
+  try { const url = new URL(String(value)); return url.protocol === "https:" ? url.href : ""; }
   catch { return ""; }
 }
 function fail(message) { root.replaceChildren(el("p", "admin-muted", message)); }
