@@ -131,12 +131,22 @@ function gameKeyFor(title) {
 function show(id, updateRoute = true) {
   views.forEach(view => view.classList.toggle("hidden", view.id !== id));
   if (updateRoute) {
-    if (id === "homeView") { setRouteParam("pack", null); setRouteParam("game", null, true); }
+    if (id === "homeView") { setRouteParam("pack", null); setRouteParam("game", null, true); updateHomeSeo(); }
     if (id === "gameView") { setRouteParam("pack", null); setRouteParam("game", currentGameKey || null, true); }
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
-document.querySelectorAll("[data-home]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); show("homeView"); }));
+// Opens the home page; "Library" links and the hero button jump to the list of every game.
+function showLibrary() {
+  show("homeView");
+  const list = document.getElementById("gamesList");
+  if (list) setTimeout(() => list.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+}
+document.querySelectorAll("[data-home]").forEach(el => el.addEventListener("click", e => {
+  e.preventDefault();
+  if (el.getAttribute("href") === "#library") showLibrary(); else show("homeView");
+}));
+document.getElementById("cmsHeroButton")?.addEventListener("click", showLibrary);
 document.querySelector("[data-back-home]")?.addEventListener("click", () => show("homeView"));
 document.querySelector("[data-back-game]")?.addEventListener("click", () => openGameView(selectedPack ? gameKeyFor(selectedPack.game_title) : currentGameKey));
 // The phone MENU button is handled by site-nav.js, shared by every public page.
@@ -273,8 +283,10 @@ function openPack(pack, fromHistory = false) {
   // Older pack layout does not contain packCreatorName. Keep this optional.
   const packCreatorName = $("packCreatorName");
   if (packCreatorName) { packCreatorName.textContent = creatorLabel(pack); appendOfficialBadge(packCreatorName, pack.author_profiles); }
-  $("packCreatorNote").textContent = creatorLabel(pack);
-  appendOfficialBadge($("packCreatorNote"), pack.author_profiles);
+  // The page's first "About" box is rebuilt below, which removes this label,
+  // so it only exists the first time a pack opens.
+  const packCreatorNote = $("packCreatorNote");
+  if (packCreatorNote) { packCreatorNote.textContent = creatorLabel(pack); appendOfficialBadge(packCreatorNote, pack.author_profiles); }
   const title = pack.title || "Untitled Modpack";
   const bannerTitle = document.querySelector(".pack-banner-copy h1");
   bannerTitle.textContent = title;

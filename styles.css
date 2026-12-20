@@ -331,3 +331,6 @@ body>.site-footer{margin:56px 0 0;padding:28px max(calc((100% - 1140px)/2),30px)
 /* Opening a pack or game link: hide the home page until that page is ready, so it never flashes the wrong page. */
 .route-pending #homeView{display:none}
 .route-pending #app::before{content:"LOADING\2026";display:block;padding:140px 0;text-align:center;font-size:12px;letter-spacing:.24em;color:#8b93a1}
+
+/* The Library links and hero button land on the game list, below the sticky header. */
+#gamesList{scroll-margin-top:96px}

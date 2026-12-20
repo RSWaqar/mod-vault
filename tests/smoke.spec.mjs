@@ -270,3 +270,33 @@ test("pack and game links never show the home page first", async ({ page }) => {
   await expect(page.locator("#homeView")).toBeHidden();
   expect(homeSeen).toEqual([]);
 });
+
+test("opening one pack after another always shows the pack you picked", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/");
+  await page.locator(".game-feature", { hasText: /BANNERLORD/i }).click();
+  await page.locator("#packGrid .pack-feature").first().click();
+  await expect(page.locator(".pack-banner-copy h1")).toHaveText("RSW REBUILT");
+  await page.locator(".brand[data-home]").first().click();
+  await page.locator(".game-feature", { hasText: /RED DEAD/i }).click();
+  await page.locator("#packGrid .pack-feature", { hasText: "(OVERHAUL+)" }).click();
+  await expect(page.locator(".pack-banner-copy h1")).toHaveText("RSW - RDR2 (OVERHAUL+)");
+  await expect(page.locator("#modList .mod-card").first()).toContainText("ScriptHookRDR2 V2");
+  await page.locator("[data-back-game]").click();
+  await page.locator("#packGrid .pack-feature", { hasText: "(OVERHAUL++)" }).click();
+  await expect(page.locator(".pack-banner-copy h1")).toHaveText("RSW - RDR2 (OVERHAUL++)");
+  await page.locator("[data-back-game]").click();
+  await page.locator("#packGrid .pack-feature", { hasText: "(OVERHAUL)" }).filter({ hasNotText: "(OVERHAUL+" }).click();
+  await expect(page.locator(".pack-banner-copy h1")).toHaveText("RSW - RDR2 (OVERHAUL)");
+  await expect(page).toHaveTitle(/RSW - RDR2 \(OVERHAUL\)/);
+  expect(errors).toEqual([]);
+});
+
+test("Explore the Library shows every game", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".game-feature", { hasText: /RED DEAD/i })).toBeVisible();
+  await page.locator("#cmsHeroButton").click();
+  await expect(page.locator("#homeView")).toBeVisible();
+  await expect(page.locator("#gameView")).toBeHidden();
+  await expect(page.locator("#gamesList")).toBeInViewport();
+});
