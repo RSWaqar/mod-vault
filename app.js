@@ -1,5 +1,6 @@
 import { supabase } from "./supabase-client.js";
 import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
+import { artFor, setArt } from "./game-art.js";
 
 startOwnerMentionBadges(supabase);
 
@@ -175,7 +176,7 @@ function updateInstallProgress() {
   installProgress.querySelector("[data-install-count]").textContent = done + " / " + total;
   installProgress.querySelector("[data-install-bar]").style.width = (total ? Math.round(done / total * 100) : 0) + "%";
   installProgress.querySelector("[data-install-status]").textContent = total > 0 && done === total
-    ? "Every entry is ticked. Launch through BLSE and enjoy the build."
+    ? artFor(selectedPack?.game_title).finished
     : "Tick each entry as you install it. Your progress is saved on this device only.";
   installProgress.querySelector("[data-install-reset]").classList.toggle("hidden", !done);
 }
@@ -277,6 +278,8 @@ function openPack(pack, fromHistory = false) {
   const title = pack.title || "Untitled Modpack";
   const bannerTitle = document.querySelector(".pack-banner-copy h1");
   bannerTitle.textContent = title;
+  // Long pack names get a smaller banner title so they fit on every screen.
+  bannerTitle.classList.toggle("long-title", title.length > 14);
   document.querySelector(".pack-banner-copy>p:not(.section-kicker)").textContent =
     (pack.game_title || "") + (pack.game_version ? " · " + pack.game_version : "");
   const tags = document.querySelector(".banner-tags");
@@ -287,7 +290,8 @@ function openPack(pack, fromHistory = false) {
   const bannerArt = document.querySelector(".pack-banner-art");
   if (bannerArt) {
     const custom = safeCover(pack.cover_image_url);
-    bannerArt.src = custom || "assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg";
+    if (custom) setArt(bannerArt, { src: custom });
+    else setArt(bannerArt, artFor(pack.game_title).banner);
     bannerArt.classList.toggle("is-custom-cover", !!custom);
   }
   const note = document.querySelector(".author-note");
@@ -437,7 +441,7 @@ function renderEntries() {
     text(body,"div","category",entry.group_name || (entry.entry_type === "official_module" ? "OFFICIAL MODULE" : "MOD"));
     text(body,"h3","",entry.title);
     if (entry.entry_type === "official_module") {
-      text(body,"p","mod-author","Official module by TaleWorlds");
+      text(body,"p","mod-author",artFor(selectedPack?.game_title).officialAuthor);
     } else if (entry.original_author) {
       const credit = text(body,"p","mod-author","Original creator: ");
       const authorUrl = safeLink(entry.original_author_url);
@@ -472,7 +476,8 @@ function renderEntries() {
         : ""
     ));
     if (nexusUrl) {
-      const a = text(actions,"a","nexus",entry.source_type === "google_drive" ? "OPEN ORIGINAL PAGE" : (entry.link_label || "OPEN NEXUS MODS"));
+      const isNexus = /^https:\/\/(www\.)?nexusmods\.com\//i.test(nexusUrl);
+      const a = text(actions,"a","nexus",entry.link_label || (isNexus ? "OPEN NEXUS MODS" : "OPEN ORIGINAL PAGE"));
       a.href = nexusUrl; a.target = "_blank"; a.rel = "noopener noreferrer";
     } else if (entry.link_status) {
       text(actions,"p","muted",entry.link_status);
@@ -562,8 +567,7 @@ function renderPackCards() {
     const img = document.createElement("img");
     // Same artwork as a light WebP copy; the original PNG is the fallback.
     const customCover = safeCover(pack.cover_image_url);
-    img.src = customCover || "assets/images/New%20Project%2095%20%5B78230A4%5D.webp";
-    img.onerror = () => { img.onerror = null; img.src = "assets/images/New%20Project%2095%20%5B78230A4%5D.png"; };
+    setArt(img, customCover ? { src: customCover } : artFor(pack.game_title).packCover);
     img.loading = "lazy";
     img.alt = "MOD VAULT modpack artwork"; cover.append(img);
     const copy = document.createElement("div"); copy.className = "pack-feature-copy";
@@ -630,7 +634,10 @@ function gamesInLibrary() {
     if (!games.has(key)) games.set(key, { key, title: pack.game_title, packs: [] });
     games.get(key).packs.push(pack);
   }
-  return [...games.values()];
+  // Games keep the order they joined the library (oldest first), so existing
+  // game numbers and links stay the same when a new game is added.
+  const firstPublished = game => Math.min(...game.packs.map(pack => Date.parse(pack.published_at) || Infinity));
+  return [...games.values()].sort((a, b) => firstPublished(a) - firstPublished(b));
 }
 // Old links such as ?game=bannerlord still resolve to the matching game.
 function resolveGame(key) {
@@ -663,11 +670,13 @@ function prepareGameView(game) {
     const index = gamesInLibrary().findIndex(item => item.key === game.key);
     const useDefaults = gameBannerDefaults && gameBannerDefaults.key === game.key;
     if (kicker) kicker.textContent = useDefaults ? gameBannerDefaults.kicker : "GAME LIBRARY / " + String(index + 1).padStart(3, "0");
-    if (blurb) blurb.textContent = useDefaults ? gameBannerDefaults.blurb : "A curated collection of modpacks for " + gameShortName(game.title) + ".";
+    const art = artFor(game.key);
+    if (blurb) blurb.textContent = useDefaults ? gameBannerDefaults.blurb : (art.blurb || "A curated collection of modpacks for " + gameShortName(game.title) + ".");
     if (version) {
       const dlc = [...new Set(game.packs.flatMap(pack => Array.isArray(pack.dlc) ? pack.dlc : (pack.dlc ? [pack.dlc] : [])))];
-      version.textContent = useDefaults ? gameBannerDefaults.version : ["PC", ...dlc.map(name => name.toUpperCase() + " DLC")].join(" · ");
+      version.textContent = useDefaults ? gameBannerDefaults.version : (art.versionLine || ["PC", ...dlc.map(name => name.toUpperCase() + " DLC")].join(" · "));
     }
+    setArt(document.querySelector(".game-banner-art"), art.banner);
   }
   const packCount = game ? game.packs.length : packs.length;
   $("gamePackCount").textContent = packCount + (packCount === 1 ? " MODPACK" : " MODPACKS");
@@ -695,12 +704,13 @@ function renderGameFeatures(games) {
     if (index > 0) {
       card.removeAttribute("id");
       card.dataset.extraGame = "true";
-      const art = card.querySelector("img");
-      if (art) art.alt = game.title + " collection artwork";
       previous.after(card);
       previous = card;
     }
     card.querySelector(".feature-copy strong").textContent = game.title.toUpperCase();
+    const art = card.querySelector("img");
+    setArt(art, artFor(game.key).tile);
+    if (art) art.alt = game.title + " collection artwork";
     const dlc = [...new Set(game.packs.flatMap(pack => Array.isArray(pack.dlc) ? pack.dlc : (pack.dlc ? [pack.dlc] : [])))];
     card.querySelector(".feature-copy small").textContent = [game.packs.length + (game.packs.length === 1 ? " MODPACK AVAILABLE" : " MODPACKS AVAILABLE"), ...dlc.map(name => name.toUpperCase() + " DLC")].join(" · ");
     card.onclick = () => openGameView(game.key);

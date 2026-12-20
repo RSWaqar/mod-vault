@@ -75,6 +75,12 @@ for (const match of adminJs.matchAll(/\$\(["']([^"']+)["']\)/g)) {
   if (!adminIds.has(match[1])) errors.push(`admin.js: missing DOM element "${match[1]}"`);
 }
 
+// Every picture named in game-art.js must exist.
+const gameArt = await readFile(path.join(root, "game-art.js"), "utf8");
+for (const match of gameArt.matchAll(/["'](assets\/images\/[^"']+)["']/g)) {
+  if (!relativeFiles.has(decodeURIComponent(match[1]))) errors.push(`game-art.js: missing picture "${match[1]}"`);
+}
+
 if (errors.length) {
   console.error("MOD VAULT validation failed:");
   for (const error of errors) console.error(" - " + error);

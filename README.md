@@ -40,6 +40,18 @@ A modpack can include:
 - Total load-order positions: **42**
 - Curator: **@RSWaqar**
 
+### Red Dead Redemption 2
+
+All three packs target game build **1.0.1491.50** (Steam, Rockstar Launcher or Epic) and use ScriptHookRDR2 V2 + Lenny's Mod Loader. Map-expansion mods are not included.
+
+| Modpack | Based on | API | Entries |
+| --- | --- | --- | --- |
+| **RSW - RDR2 (OVERHAUL)** | INTER, "I Installed 70 Red Dead Redemption 2 Mods.." (12 Dec 2025) | Vulkan | 72 |
+| **RSW - RDR2 (OVERHAUL+)** | INTER, "If Red Dead Redemption 2 was made in 2026.." (23 Feb 2026) | DirectX 12 | 39 |
+| **RSW - RDR2 (OVERHAUL++)** | OVERHAUL as the base + compatible video 2 mods + Nexus Top-100 picks | Vulkan | 111 |
+
+The lists, notes and install order live in `scripts/rdr2-packs.py`. Entries are in install order: a file mod lower in the list wins when two replace the same file, and Season Manager is always the last LML mod. Per-game artwork (game card, banner, default pack cover) is set in `game-art.js`.
+
 Compatibility can change. Check the original mod pages before installing and back up your saves.
 
 ## Main features
@@ -113,6 +125,7 @@ The `supabase-*.sql` files are the record of the live database. To rebuild it, r
 12. `supabase-security-and-data-fixes-2026-12-20.sql`
 13. `supabase-audit-log-2026-12-20.sql`
 14. `supabase-studio-upgrades-2026-12-20.sql` (all-or-nothing reorder/delete, pack cover pictures, creator cover uploads)
+15. `supabase-rdr2-packs-2026-12-20.sql` (the three Red Dead Redemption 2 packs; data only, already applied)
 
 Do not re-run them on the live project. `supabase-admin-review.sql` is a note only. Each mod entry's original creator is the "Created by" name on its Nexus page. A profile link is added only when that name matches the Nexus uploader exactly.
 
@@ -126,12 +139,14 @@ mod-vault/
 ├── assets/
 │   └── images/
 ├── scripts/
+│   ├── rdr2-packs.py
 │   └── validate-site.mjs
 ├── account.html
 ├── admin.html
 ├── admin.js
 ├── admin.css
 ├── app.js
+├── game-art.js
 ├── author.html
 ├── author.js
 ├── authors.html

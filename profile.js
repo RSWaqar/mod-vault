@@ -1,6 +1,7 @@
 import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
 
 import { supabase } from "./supabase-client.js";
+import { artFor, setArt } from "./game-art.js";
 
 startOwnerMentionBadges(supabase);
 const root = document.getElementById("profileContent");
@@ -17,7 +18,7 @@ function safeCover(value) {
   const text = String(value || "");
   if (/^assets\/images\/[^\s/]+$/.test(text)) return text;
   if (/^https:\/\/fwjsrquadpcajzdrllzh\.supabase\.co\/storage\/v1\/object\/public\/mod-vault-media\/\S+$/.test(text)) return text;
-  return "assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg";
+  return "";
 }
 function fail(message) { root.replaceChildren(el("p", "admin-muted", message)); }
 if (!handle) fail("No creator handle was provided.");
@@ -75,7 +76,7 @@ else {
         const coverLink = el("a", "profile-pack-cover");
         coverLink.href = packUrl; coverLink.tabIndex = -1; coverLink.setAttribute("aria-hidden", "true");
         const cover = el("img", "");
-        cover.src = safeCover(pack.cover_image_url); cover.alt = ""; cover.loading = "lazy";
+        const own = safeCover(pack.cover_image_url); setArt(cover, own ? { src: own } : artFor(pack.game_title).tile); cover.alt = ""; cover.loading = "lazy";
         coverLink.append(cover);
         const body = el("div", "profile-pack-body");
         body.append(el("p", "section-kicker", "PUBLISHED MODPACK"));

@@ -323,3 +323,6 @@ body>.site-footer{margin:56px 0 0;padding:28px max(calc((100% - 1140px)/2),30px)
 .public-page{min-height:100vh;display:flex;flex-direction:column}
 .public-page>main{flex:1 0 auto}
 .public-page>main:not(.admin-shell){width:100%}
+/* Long pack names (for example RSW - RDR2 (OVERHAUL++)) stay inside the banner. */
+.pack-banner-copy h1.long-title{font-size:clamp(34px,5.6vw,66px);line-height:.95;max-width:100%;overflow-wrap:anywhere}
+@media (max-width:580px),(pointer:coarse) and (max-device-width:580px){.pack-banner-copy h1.long-title{font-size:clamp(30px,10vw,42px)}}

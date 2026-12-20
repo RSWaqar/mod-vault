@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/icons/favicon-96.png" sizes="96x96" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><script src="fit-screen.js?v=1"></script><meta name="theme-color" content="#111214">
 <title>MOD VAULT | Modpack Studio</title>
-<link rel="stylesheet" href="styles.css?v=upgrade-2026-12-20b">
+<link rel="stylesheet" href="styles.css?v=rdr2-2026-12-20">
 <link rel="stylesheet" href="admin.css?v=upgrade-2026-12-20">
 
 <link rel="stylesheet" href="author.css?v=upgrade-2026-12-20"></head>
@@ -74,13 +74,14 @@
 <fieldset class="entry-type"><legend>ENTRY TYPE</legend>
 <label><input type="radio" name="entryType" value="nexus_mod" checked> Nexus mod</label>
 <label><input type="radio" name="entryType" value="official_module"> Official game module</label>
+<label><input type="radio" name="entryType" value="manual_link"> Other website (not Nexus)</label>
 </fieldset>
 <label for="entryTitle">TITLE</label><input id="entryTitle" required maxlength="160" placeholder="Exact name as shown on Nexus">
 <div id="nexusFields">
-<label for="entryUrl">ORIGINAL NEXUS MOD PAGE</label><input id="entryUrl" type="url" placeholder="https://www.nexusmods.com/mountandblade2bannerlord/mods/123">
+<label for="entryUrl" id="entryUrlLabel">ORIGINAL NEXUS MOD PAGE</label><input id="entryUrl" type="url" placeholder="https://www.nexusmods.com/mountandblade2bannerlord/mods/123">
 <label for="entryAuthor">ORIGINAL CREATOR</label><input id="entryAuthor" maxlength="160" placeholder="Exactly as written under &quot;Created by&quot; on Nexus">
-<label for="entryAuthorUrl">CREATOR'S NEXUS PROFILE (OPTIONAL)</label><input id="entryAuthorUrl" type="url" placeholder="https://www.nexusmods.com/mountandblade2bannerlord/users/123">
-<p class="field-help">Only add the profile link when "Created by" and "Uploaded by" are the same person on Nexus.</p>
+<div id="authorProfileField"><label for="entryAuthorUrl">CREATOR'S NEXUS PROFILE (OPTIONAL)</label><input id="entryAuthorUrl" type="url" placeholder="https://www.nexusmods.com/mountandblade2bannerlord/users/123">
+<p class="field-help">Only add the profile link when "Created by" and "Uploaded by" are the same person on Nexus.</p></div>
 </div>
 <label for="entryGroup">LOAD-ORDER GROUP</label><input id="entryGroup" maxlength="100" value="General">
 <label for="entryInstall">INSTALLATION NOTE</label><textarea id="entryInstall" maxlength="2000" rows="2" placeholder="Specific file, install steps or settings."></textarea>
@@ -94,5 +95,5 @@
 </div>
 </section></section>
 </main>
-<script type="module" src="author.js?v=upgrade-2026-12-20"></script>
+<script type="module" src="author.js?v=rdr2-2026-12-20"></script>
 </body></html>

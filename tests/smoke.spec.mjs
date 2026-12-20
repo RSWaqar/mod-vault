@@ -189,11 +189,48 @@ test("studio and admin pages load with the new controls", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("/author.html");
   await expect(page.locator("#forgotPassword")).toBeVisible();
-  await expect(page.locator('input[name="entryType"]')).toHaveCount(2);
+  await expect(page.locator('input[name="entryType"]')).toHaveCount(3);
   await expect(page.locator("#entryAuthor")).toHaveCount(1);
   await page.goto("/admin.html");
   await expect(page.locator("#applyRswPdfAudit")).toHaveCount(0);
   await expect(page.locator("[data-review-filter]")).toHaveCount(4);
   await expect(page.locator("#editEntryAuthor")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
+
+test("Red Dead Redemption 2 has its own artwork and three packs", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/");
+  const rdr2Card = page.locator(".game-feature", { hasText: "RED DEAD REDEMPTION 2" });
+  await expect(rdr2Card).toHaveCount(1);
+  await expect(rdr2Card.locator(".feature-copy small")).toContainText("3 MODPACKS AVAILABLE");
+  // Bannerlord keeps the first card and its own artwork.
+  await expect(page.locator("#openGame .feature-copy strong")).toContainText("BANNERLORD");
+  await expect(rdr2Card.locator("img")).toHaveAttribute("src", /rsw-rdr2-pack-1x1/);
+  expect(await rdr2Card.locator("img").evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+
+  await page.goto("/?game=red-dead-redemption-2");
+  await expect(page.locator(".game-banner-copy h1")).toContainText("RED DEAD REDEMPTION 2");
+  await expect(page.locator(".game-banner-art")).toHaveAttribute("src", /rsw-rdr2-banner-16x9/);
+  const titles = page.locator("#packGrid .pack-feature h2");
+  await expect(titles).toHaveText(["RSW - RDR2 (OVERHAUL)", "RSW - RDR2 (OVERHAUL+)", "RSW - RDR2 (OVERHAUL++)"]);
+  expect(errors).toEqual([]);
+});
+
+test("RDR2 packs list every entry with safe links and credits", async ({ page }) => {
+  const errors = watchErrors(page);
+  for (const [slug, total] of [["rsw-rdr2-overhaul", 72], ["rsw-rdr2-overhaul-plus", 39], ["rsw-rdr2-overhaul-plus-plus", 111]]) {
+    await page.goto("/?pack=" + slug);
+    const cards = page.locator("#modList .mod-card");
+    await expect(cards).toHaveCount(total);
+    await expect(page.locator(".pack-banner-art")).toHaveAttribute("src", /rsw-rdr2-banner-16x9/);
+    const links = await page.locator("#modList a.nexus").evaluateAll(as => as.map(a => a.href));
+    expect(links.length).toBe(total);
+    for (const href of links) expect(href).toMatch(/^https:\/\/(www\.nexusmods\.com\/reddeadredemption2\/mods\/\d+|www\.rdr2mods\.com\/|razedmods\.com\/)/);
+    // The first entry is the script hook, the last LML entry of the seasonal packs is Season Manager.
+    await expect(cards.first().locator("h3")).toHaveText("ScriptHookRDR2 V2");
+    if (slug !== "rsw-rdr2-overhaul") await expect(cards.last().locator("h3")).toContainText("Season Manager - 12 Stage");
+    expect(await fitsScreen(page, ".pack-banner-copy h1, #modList .mod-card")).toBe(true);
+  }
   expect(errors).toEqual([]);
 });

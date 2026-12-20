@@ -1,6 +1,7 @@
 import { supabase } from "./supabase-client.js";
 import { appendOfficialBadge, startOwnerMentionBadges } from "./verified-badge.js";
-import { parseNexusUrl, parseAuthorUrl, checkSameGame, uploadCover, removeOldCover, formatDate, plural, DEFAULT_COVER } from "./studio-shared.js";
+import { parseNexusUrl, parseWebUrl, parseAuthorUrl, checkSameGame, uploadCover, removeOldCover, formatDate, plural } from "./studio-shared.js?v=rdr2-2026-12-20";
+import { artFor, setArt } from "./game-art.js";
 
 startOwnerMentionBadges(supabase);
 const $ = id => document.getElementById(id);
@@ -106,7 +107,7 @@ function renderPacks() {
   for (const pack of packs) {
     const card = node("article", "submission-card studio-pack-card status-" + pack.status);
     const cover = node("img", "studio-pack-cover");
-    cover.src = pack.cover_image_url || DEFAULT_COVER;
+    setArt(cover, pack.cover_image_url ? { src: pack.cover_image_url } : artFor(pack.game_title).tile);
     cover.alt = "";
     cover.loading = "lazy";
     card.append(cover);
@@ -305,9 +306,13 @@ function selectedPack() { return packs.find(pack => pack.id === $("entryPack").v
 function entryType() { return document.querySelector('input[name="entryType"]:checked').value; }
 function setEntryType(type) {
   document.querySelector('input[name="entryType"][value="' + type + '"]').checked = true;
-  $("nexusFields").hidden = type !== "nexus_mod";
-  $("entryUrl").required = type === "nexus_mod";
-  $("entryTitle").placeholder = type === "nexus_mod" ? "Exact name as shown on Nexus" : "Module name, e.g. Native";
+  const web = type === "manual_link";
+  $("nexusFields").hidden = type === "official_module";
+  $("authorProfileField").hidden = web;
+  $("entryUrl").required = type !== "official_module";
+  $("entryUrlLabel").textContent = web ? "PAGE ON ANOTHER WEBSITE (HTTPS)" : "ORIGINAL NEXUS MOD PAGE";
+  $("entryUrl").placeholder = web ? "https://www.rdr2mods.com/downloads/..." : "https://www.nexusmods.com/mountandblade2bannerlord/mods/123";
+  $("entryTitle").placeholder = type === "official_module" ? "Module name, e.g. Native" : web ? "Exact name as shown on that page" : "Exact name as shown on Nexus";
 }
 document.querySelectorAll('input[name="entryType"]').forEach(radio => radio.addEventListener("change", () => setEntryType(entryType())));
 
@@ -327,7 +332,7 @@ function startEntryEdit(entry) {
   cancelEntryEdit();
   editingEntry = entry;
   $("editingEntryId").value = entry.id;
-  setEntryType(entry.entry_type === "official_module" ? "official_module" : "nexus_mod");
+  setEntryType(["official_module", "manual_link"].includes(entry.entry_type) ? entry.entry_type : "nexus_mod");
   $("entryTitle").value = entry.title || "";
   $("entryUrl").value = entry.source_url || "";
   $("entryAuthor").value = entry.original_author || "";
@@ -368,7 +373,7 @@ async function loadEntries() {
     const card = node("article", "submission-card studio-entry");
     card.append(node("div", "submission-status", String(entry.position).padStart(2, "0") + " · " + entry.group_name));
     card.append(node("h3", "", entry.title));
-    const meta = entry.entry_type === "official_module" ? "OFFICIAL MODULE" : "NEXUS MOD · ID " + entry.nexus_mod_id + (entry.original_author ? " · by " + entry.original_author : " · creator missing");
+    const meta = entry.entry_type === "official_module" ? "OFFICIAL MODULE" : (entry.entry_type === "manual_link" ? "OTHER WEBSITE" : "NEXUS MOD · ID " + entry.nexus_mod_id) + (entry.original_author ? " · by " + entry.original_author : " · creator missing");
     card.append(node("div", "submission-meta" + (entry.entry_type !== "official_module" && !entry.original_author ? " needs-attention" : ""), meta));
     if (entry.install_note) card.append(node("p", "", "Install: " + entry.install_note));
     if (entry.compatibility_note) card.append(node("p", "", "Compatibility: " + entry.compatibility_note));
@@ -423,12 +428,17 @@ $("entryForm").addEventListener("submit", async event => {
       authorUrl = parseAuthorUrl($("entryAuthorUrl").value);
       if (authorUrl && !author) throw new Error("Add the creator's name as well as their profile link.");
     }
+    let webUrl = null;
+    if (type === "manual_link") {
+      webUrl = parseWebUrl($("entryUrl").value);
+      author = $("entryAuthor").value.trim() || null;
+    }
     const fields = {
       entry_type: type,
       title: $("entryTitle").value.trim(),
       nexus_game_domain: parsed?.domain || null,
       nexus_mod_id: parsed?.id || null,
-      source_url: parsed?.url || null,
+      source_url: parsed?.url || webUrl,
       original_author: author,
       original_author_url: authorUrl,
       group_name: $("entryGroup").value.trim() || "General",

@@ -16,6 +16,16 @@ export function parseNexusUrl(raw) {
   return { domain: match[1].toLowerCase(), id: Number(match[2]), url: "https://www.nexusmods.com/" + match[1].toLowerCase() + "/mods/" + match[2] };
 }
 
+// A page on another website (for tools that are not hosted on Nexus, such as
+// Lenny's Mod Loader). Only full https:// links are accepted.
+export function parseWebUrl(raw) {
+  let url;
+  try { url = new URL(String(raw || "").trim()); } catch (error) { throw new Error("Paste the full page link, starting with https://"); }
+  if (url.protocol !== "https:") throw new Error("Only https:// links can be used.");
+  if (/(^|\.)nexusmods\.com$/i.test(url.hostname)) throw new Error("This is a Nexus link. Choose the Nexus mod type instead.");
+  return url.href.split("#")[0];
+}
+
 // Original creator's Nexus profile link: optional, but if given it must be a Nexus https page.
 export function parseAuthorUrl(raw) {
   const value = String(raw || "").trim();

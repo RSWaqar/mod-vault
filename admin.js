@@ -1,6 +1,6 @@
 import { supabase } from "./supabase-client.js";
 import { startOwnerMentionBadges } from "./verified-badge.js";
-import { parseNexusUrl, parseAuthorUrl, checkSameGame, uploadCover, removeOldCover, formatDate, plural } from "./studio-shared.js";
+import { parseNexusUrl, parseWebUrl, parseAuthorUrl, checkSameGame, uploadCover, removeOldCover, formatDate, plural } from "./studio-shared.js?v=rdr2-2026-12-20";
 
 startOwnerMentionBadges(supabase);
 const $ = id => document.getElementById(id);
@@ -248,7 +248,7 @@ async function loadEntryManager(packId){
   const row=managerNode("div","entry-manager-row");
   const copy=managerNode("div","");
   copy.append(managerNode("strong","",String(entry.position).padStart(2,"0")+". "+entry.title));
-  const credit=entry.entry_type==="official_module"?"official module":entry.original_author?"by "+entry.original_author:"original creator missing";
+  const credit=entry.entry_type==="official_module"?"official module":(entry.original_author?"by "+entry.original_author:"original creator missing")+(entry.entry_type==="manual_link"?" · other website":"");
   copy.append(managerNode("small",entry.entry_type!=="official_module"&&!entry.original_author?"needs-attention":"",entry.group_name+" · "+credit+(entry.nexus_mod_id?" · Nexus #"+entry.nexus_mod_id:"")));
   const actions=managerNode("div","entry-manager-actions");
   const edit=managerNode("button","admin-quiet","EDIT");edit.type="button";edit.addEventListener("click",()=>fillEntryEditor(entry));
@@ -258,7 +258,14 @@ async function loadEntryManager(packId){
   actions.append(edit,up,down,del);row.append(copy,actions);root.append(row);
  });
 }
-function syncEntryTypeFields(){const nexus=$("editEntryType").value==="nexus_mod";document.querySelectorAll("#entryEditForm .nexus-only").forEach(field=>field.hidden=!nexus);$("editEntryUrl").required=nexus;}
+function syncEntryTypeFields(){
+ const type=$("editEntryType").value,nexus=type==="nexus_mod",web=type==="manual_link";
+ document.querySelectorAll("#entryEditForm .nexus-only").forEach(field=>field.hidden=!nexus);
+ document.querySelectorAll("#entryEditForm .link-field").forEach(field=>field.hidden=!(nexus||web));
+ $("editEntryUrlLabel").textContent=web?"PAGE ON ANOTHER WEBSITE (HTTPS)":"NEXUS MOD PAGE";
+ $("editEntryUrl").placeholder=web?"https://www.rdr2mods.com/downloads/...":"https://www.nexusmods.com/reddeadredemption2/mods/123";
+ $("editEntryUrl").required=nexus||web;
+}
 $("editEntryType").addEventListener("change",syncEntryTypeFields);
 $("editEntryUrl").addEventListener("input",()=>{
  if(!editingEntryOriginal)return;
@@ -275,10 +282,11 @@ function fillEntryEditor(entry=null){
  $("editEntryPosition").max=String(editingEntries.length+(entry?0:1));
  $("editEntryTitle").value=entry?.title||"";
  $("editEntryGroup").value=entry?.group_name||"General";
- $("editEntryType").value=entry?.entry_type==="official_module"?"official_module":"nexus_mod";
+ $("editEntryType").value=["official_module","manual_link"].includes(entry?.entry_type)?entry.entry_type:"nexus_mod";
  $("editEntryUrl").value=entry?.source_url||"";
  $("editEntryAuthor").value=entry?.original_author||"";
  $("editEntryAuthorUrl").value=entry?.original_author_url||"";
+ $("editEntryNotes").value=entry?.creator_notes||"";
  $("editEntryInstall").value=entry?.install_note||"";
  $("editEntryCompatibility").value=entry?.compatibility_note||"";
  $("editEntryOptional").checked=!!entry?.optional;
@@ -336,7 +344,9 @@ $("entryEditForm").addEventListener("submit",async event=>{
    authorUrl=parseAuthorUrl($("editEntryAuthorUrl").value);
    if(authorUrl&&!author)throw new Error("Add the creator's name as well as their profile link.");
   }
-  const payload={title:$("editEntryTitle").value.trim(),group_name:$("editEntryGroup").value.trim()||"General",entry_type:type,nexus_game_domain:parsed?.domain||null,nexus_mod_id:parsed?.id||null,source_url:parsed?.url||null,original_author:author,original_author_url:authorUrl,install_note:$("editEntryInstall").value.trim(),compatibility_note:$("editEntryCompatibility").value.trim(),optional:$("editEntryOptional").checked};
+  let webUrl=null;
+  if(type==="manual_link"){webUrl=parseWebUrl($("editEntryUrl").value);author=$("editEntryAuthor").value.trim()||null;}
+  const payload={title:$("editEntryTitle").value.trim(),group_name:$("editEntryGroup").value.trim()||"General",entry_type:type,nexus_game_domain:parsed?.domain||null,nexus_mod_id:parsed?.id||null,source_url:parsed?.url||webUrl,original_author:author,original_author_url:authorUrl,creator_notes:$("editEntryNotes").value.trim(),install_note:$("editEntryInstall").value.trim(),compatibility_note:$("editEntryCompatibility").value.trim(),optional:$("editEntryOptional").checked};
   const id=$("editEntryId").value;
   let entryId=id;
   if(id){
