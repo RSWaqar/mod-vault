@@ -238,6 +238,8 @@ test("RDR2 packs list every entry with safe links and credits", async ({ page })
 test("search filters only offer options for the chosen game", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#directoryGame option")).not.toHaveCount(1);
+  await expect(page.locator("#directoryVersion")).toBeDisabled();
+  await expect(page.locator("#directoryVersion option")).toHaveText(["SELECT A GAME FIRST"]);
   const versions = () => page.locator("#directoryVersion option").allTextContents();
   await page.locator("#directoryGame").selectOption("Red Dead Redemption 2");
   expect(await versions()).toEqual(["ALL VERSIONS", "1.0.1491.50"]);
@@ -247,5 +249,7 @@ test("search filters only offer options for the chosen game", async ({ page }) =
   expect(await page.locator("#directoryDlc option").allTextContents()).toEqual(["ALL DLC", "War Sails"]);
   await expect(page.locator("#directoryDlc")).toBeEnabled();
   await page.locator("#directoryGame").selectOption("");
-  expect((await versions()).length).toBe(3);
+  expect(await versions()).toEqual(["SELECT A GAME FIRST"]);
+  await expect(page.locator("#directoryVersion")).toBeDisabled();
+  await expect(page.locator("#directoryCreator")).toBeDisabled();
 });

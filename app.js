@@ -509,14 +509,22 @@ function fillDirectoryFilters() {
     if ([...select.options].some(option=>option.value===current)) select.value=current;
   };
   fill(directoryGame,packs.map(p=>p.game_title),"ALL GAMES");
-  // Once a game is chosen, the other lists only offer what that game's packs have.
+  // The other lists only offer what the chosen game's packs have.
+  // Until a game is chosen they are locked and say so.
   const game=directoryGame?.value||"";
-  const scope=game?packs.filter(p=>p.game_title===game):packs;
-  fill(directoryVersion,scope.map(p=>p.game_version),"ALL VERSIONS");
-  fill(directoryDlc,scope.flatMap(p=>Array.isArray(p.dlc)?p.dlc:(p.dlc?[p.dlc]:[])),"ALL DLC");
-  fill(directoryCreator,scope.map(p=>creatorLabel(p)),"ALL CREATORS");
-  // A game with no DLC packs has nothing to pick, so the DLC list is switched off.
-  if (directoryDlc) directoryDlc.disabled=directoryDlc.options.length<2;
+  const scope=packs.filter(p=>p.game_title===game);
+  const dependent=[
+    [directoryVersion,scope.map(p=>p.game_version),"ALL VERSIONS"],
+    [directoryDlc,scope.flatMap(p=>Array.isArray(p.dlc)?p.dlc:(p.dlc?[p.dlc]:[])),"ALL DLC"],
+    [directoryCreator,scope.map(p=>creatorLabel(p)),"ALL CREATORS"]
+  ];
+  for (const [select,values,label] of dependent) {
+    if (!select) continue;
+    if (!game) { select.replaceChildren(new Option("SELECT A GAME FIRST","")); select.disabled=true; continue; }
+    fill(select,values,label);
+    // A game with no DLC packs (for example) has nothing to pick, so that list stays locked.
+    select.disabled=select.options.length<2;
+  }
 }
 function renderDirectorySearch() {
   if (!directoryResults) return;
