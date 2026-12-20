@@ -1,5 +1,6 @@
 import { supabase } from "./supabase-client.js";
 import { startOwnerMentionBadges } from "./verified-badge.js";
+import { parseNexusUrl, parseAuthorUrl, checkSameGame, uploadCover, removeOldCover, formatDate, plural } from "./studio-shared.js";
 
 startOwnerMentionBadges(supabase);
 const $ = id => document.getElementById(id);
@@ -13,110 +14,126 @@ function safeReviewLink(value) {
 }
 function showLogin() { $("dashboard").classList.add("hidden"); $("loginPanel").classList.remove("hidden"); }
 function showDashboard() { $("loginPanel").classList.add("hidden"); $("dashboard").classList.remove("hidden"); }
+let reviewFilter = "pending";
+let reviewEntriesCache = new Map();
 async function loadPacks() {
   const root = $("packReviewList");
   root.replaceChildren();
   root.append(Object.assign(document.createElement("p"), { className: "admin-muted", textContent: "Loading modpacks..." }));
   const { data, error } = await supabase.from("modpacks")
-    .select("id,title,game_title,game_domain,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,status,reviewer_note,created_at,creator_profile_id,author_profiles(handle,display_name)")
-    .order("created_at", { ascending: false });
+    .select("id,title,slug,game_title,game_domain,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,cover_image_url,status,reviewer_note,created_at,updated_at,creator_profile_id,author_profiles(handle,display_name)")
+    .order("updated_at", { ascending: false });
   if (error) throw error;
   adminPackCache = data || [];
+  // One query for every pack's load order, instead of one query per pack.
+  reviewEntriesCache = new Map();
+  if (adminPackCache.length) {
+    const { data: entries, error: entryError } = await supabase.from("modpack_entries")
+      .select("modpack_id,position,title,entry_type,source_url,group_name,original_author")
+      .in("modpack_id", adminPackCache.map(pack => pack.id)).order("position");
+    if (entryError) throw entryError;
+    for (const entry of entries || []) {
+      if (!reviewEntriesCache.has(entry.modpack_id)) reviewEntriesCache.set(entry.modpack_id, []);
+      reviewEntriesCache.get(entry.modpack_id).push(entry);
+    }
+  }
   renderGameManager();
   await loadAuthorManager();
   renderPackManager();
-  const pending = data.filter(pack => pack.status === "pending");
-  $("pendingCount").textContent = pending.length;
-  $("publishedCount").textContent = data.filter(pack => pack.status === "published").length;
+  const count = status => adminPackCache.filter(pack => pack.status === status).length;
+  $("pendingCount").textContent = count("pending");
+  $("publishedCount").textContent = count("published");
+  $("filterCountPending").textContent = count("pending");
+  $("filterCountRejected").textContent = count("rejected");
+  $("filterCountPublished").textContent = count("published");
+  $("filterCountAll").textContent = adminPackCache.length;
+  renderReviewQueue();
+}
+function renderReviewQueue() {
+  const root = $("packReviewList");
   root.replaceChildren();
-  if (!data.length) {
+  const visible = adminPackCache.filter(pack => reviewFilter === "all" || pack.status === reviewFilter);
+  if (!visible.length) {
     const empty = document.createElement("div");
     empty.className = "empty-state";
-    empty.textContent = "No modpacks have been submitted yet.";
+    empty.textContent = { pending: "Nothing is waiting for review.", rejected: "No packs have been sent back.", published: "No packs are published yet.", all: "No modpacks have been made yet." }[reviewFilter];
     root.append(empty);
     return;
   }
-  for (const pack of data) {
-    const card = document.createElement("article");
-    card.className = "submission-card";
-    const status = document.createElement("div");
-    status.className = "submission-status";
-    status.textContent = pack.status.toUpperCase();
-    const title = document.createElement("h3");
-    title.textContent = pack.title;
+  for (const pack of visible) {
+    const card = managerNode("article", "submission-card review-card status-" + pack.status);
     const creator = pack.author_profiles;
-    const meta = document.createElement("div");
-    meta.className = "submission-meta";
-    meta.textContent = (creator?.display_name || "Unknown creator") + " (@" + (creator?.handle || "unknown") + ") · " + pack.game_title + " · v" + pack.game_version + " · " + new Date(pack.created_at).toLocaleString();
-    card.append(status, title, meta);
+    card.append(
+      managerNode("div", "submission-status", { pending: "WAITING FOR REVIEW", rejected: "SENT BACK", published: "PUBLISHED", draft: "DRAFT", archived: "ARCHIVED" }[pack.status] || pack.status.toUpperCase()),
+      managerNode("h3", "", pack.title),
+      managerNode("div", "submission-meta", (creator?.display_name || "Unknown creator") + " (@" + (creator?.handle || "unknown") + ") · " + pack.game_title + " · v" + pack.game_version + " · " + formatDate(pack.updated_at || pack.created_at))
+    );
     for (const [label, value] of [
       ["Summary", pack.summary], ["Description", pack.description],
       ["Compatibility", pack.compatibility_notes], ["Installation", pack.installation_guide],
-      ["Troubleshooting", pack.troubleshooting], ["Review note", pack.reviewer_note]
+      ["Troubleshooting", pack.troubleshooting], ["Your last note", pack.reviewer_note]
     ]) {
       if (!value) continue;
-      const p = document.createElement("p");
-      p.textContent = label + ": " + value;
-      card.append(p);
-    }
-    if (pack.dlc?.length) {
-      const p = document.createElement("p");
-      p.textContent = "DLC: " + pack.dlc.join(", ");
-      card.append(p);
-    }
-    const { data: entries, error: entryError } = await supabase.from("modpack_entries")
-      .select("position,title,entry_type,source_url,group_name,install_note,compatibility_note")
-      .eq("modpack_id", pack.id).order("position");
-    if (entryError) {
-      const p = document.createElement("p");
-      p.textContent = "Could not load load order: " + entryError.message;
-      card.append(p);
-    } else {
-      const list = document.createElement("ol");
-      list.className = "admin-pack-entry-list";
-      for (const entry of entries) {
-        const item = document.createElement("li");
-        item.textContent = String(entry.position).padStart(2, "0") + ". " + entry.title + " · " + entry.group_name + (entry.entry_type === "official_module" ? " · OFFICIAL" : "");
-        const sourceUrl = safeReviewLink(entry.source_url);
-        if (sourceUrl) {
-          const link = document.createElement("a");
-          link.href = sourceUrl;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = " OPEN SOURCE ↗";
-          item.append(link);
-        }
-        list.append(item);
-      }
       const details = document.createElement("details");
-      const summary = document.createElement("summary");
-      summary.textContent = "VIEW LOAD ORDER (" + entries.length + ")";
-      details.append(summary, list);
+      details.className = "review-section";
+      details.append(managerNode("summary", "", label.toUpperCase()), managerNode("p", "", value));
       card.append(details);
     }
+    if (pack.dlc?.length) card.append(managerNode("p", "submission-meta", "DLC: " + pack.dlc.join(", ")));
+    const entries = reviewEntriesCache.get(pack.id) || [];
+    const missingCreators = entries.filter(entry => entry.entry_type === "nexus_mod" && !entry.original_author).length;
+    const list = document.createElement("ol");
+    list.className = "admin-pack-entry-list";
+    for (const entry of entries) {
+      const item = document.createElement("li");
+      item.textContent = String(entry.position).padStart(2, "0") + ". " + entry.title + " · " + entry.group_name + (entry.entry_type === "official_module" ? " · OFFICIAL" : entry.original_author ? " · by " + entry.original_author : " · creator missing");
+      const sourceUrl = safeReviewLink(entry.source_url);
+      if (sourceUrl) {
+        const link = document.createElement("a");
+        link.href = sourceUrl;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = " OPEN SOURCE ↗";
+        item.append(link);
+      }
+      list.append(item);
+    }
+    const details = document.createElement("details");
+    details.append(managerNode("summary", "", "VIEW LOAD ORDER (" + entries.length + ")" + (missingCreators ? " · " + missingCreators + " WITHOUT ORIGINAL CREATOR" : "")), list);
+    card.append(details);
     if (pack.status === "pending" || pack.status === "rejected") {
       const note = document.createElement("textarea");
       note.className = "review-note";
       note.maxLength = 2000;
-      note.placeholder = "Optional note for the creator...";
+      note.placeholder = "Note for the creator. They will see this in their Modpack Studio.";
       note.value = pack.reviewer_note || "";
-      const actions = document.createElement("div");
-      actions.className = "review-actions";
-      const publish = document.createElement("button");
+      const actions = managerNode("div", "review-actions");
+      const publish = managerNode("button", "primary-action", "APPROVE & PUBLISH");
       publish.type = "button";
-      publish.textContent = "APPROVE & PUBLISH";
-      publish.addEventListener("click", () => reviewPack(pack, "published", note.value, publish));
-      const reject = document.createElement("button");
+      publish.disabled = !entries.length;
+      if (!entries.length) publish.title = "This pack has no load-order entries.";
+      publish.addEventListener("click", () => {
+        if (!confirm("Publish \"" + pack.title + "\"? It will appear on the public site straight away.")) return;
+        reviewPack(pack, "published", note.value, publish);
+      });
+      const reject = managerNode("button", "", "SEND BACK TO CREATOR");
       reject.type = "button";
-      reject.textContent = "RETURN / REJECT";
-      reject.addEventListener("click", () => reviewPack(pack, "rejected", note.value, reject));
+      reject.addEventListener("click", () => {
+        if (!note.value.trim() && !confirm("Send \"" + pack.title + "\" back without a note? The creator won't know what to change.")) return;
+        if (note.value.trim() && !confirm("Send \"" + pack.title + "\" back to its creator with your note?")) return;
+        reviewPack(pack, "rejected", note.value, reject);
+      });
       actions.append(publish, reject);
       card.append(note, actions);
     }
     root.append(card);
   }
 }
-
+document.querySelectorAll("[data-review-filter]").forEach(control => control.addEventListener("click", () => {
+  reviewFilter = control.dataset.reviewFilter;
+  document.querySelectorAll("[data-review-filter]").forEach(other => other.classList.toggle("active", other === control));
+  renderReviewQueue();
+}));
 
 async function loadAuthorManager(){
  await checkStudioAccess();
@@ -124,20 +141,31 @@ async function loadAuthorManager(){
  if(error)throw error;
  const root=$("authorManagerList");root.replaceChildren();
  if(!data?.length){root.append(managerNode("p","admin-muted","No creator profiles yet."));return;}
+ const packCounts=new Map();for(const pack of adminPackCache)packCounts.set(pack.creator_profile_id,(packCounts.get(pack.creator_profile_id)||0)+1);
  for(const author of data){
-  const card=managerNode("article","submission-card");
-  const status=[author.is_admin?"ADMIN":author.is_verified?"VERIFIED":"UNVERIFIED",author.is_public?"PUBLIC":"HIDDEN"].join(" · ");
-  card.append(managerNode("div","submission-status",status),managerNode("h3","",author.display_name+" · @"+author.handle));
-  card.append(managerNode("p","submission-meta",author.bio||"No creator bio."));
+  const card=managerNode("article","submission-card creator-admin-card");
+  const head=managerNode("div","creator-admin-head");
+  const chip=managerNode("span","creator-chip "+(author.is_admin?"is-admin":author.is_verified?"is-verified":"is-unverified"),author.is_admin?"✦ ADMIN":author.is_verified?"✓ VERIFIED":"NOT VERIFIED");
+  head.append(managerNode("h3","",author.display_name+" · @"+author.handle),chip);
+  if(!author.is_public)head.append(managerNode("span","creator-chip is-hidden","HIDDEN PROFILE"));
+  card.append(head);
+  card.append(managerNode("p","submission-meta",plural(packCounts.get(author.id)||0,"pack","packs")+" · joined "+formatDate(author.created_at)));
+  card.append(managerNode("p","admin-muted",author.bio||"No creator bio."));
+  if(!author.is_admin)card.append(managerNode("p","verify-state",author.is_verified?"Can send packs for review.":"Can build drafts but cannot send them for review until verified."));
   const actions=managerNode("div","review-actions");
   if(!author.is_admin){
-   const verify=managerNode("button","",author.is_verified?"REMOVE VERIFICATION":"VERIFY AUTHOR");verify.type="button";
-   verify.addEventListener("click",()=>updateAuthor(author.id,{is_verified:!author.is_verified},verify));
+   const verify=managerNode("button",author.is_verified?"":"primary-action",author.is_verified?"REMOVE VERIFICATION":"VERIFY THIS CREATOR");verify.type="button";
+   verify.addEventListener("click",()=>{
+    const question=author.is_verified?"Remove verification from @"+author.handle+"? They will no longer be able to send packs for review.":"Verify @"+author.handle+"? They will be able to send packs to you for review.";
+    if(!confirm(question))return;
+    updateAuthor(author.id,{is_verified:!author.is_verified},verify);
+   });
    actions.append(verify);
   }
   const visibility=managerNode("button","admin-quiet",author.is_public?"HIDE PROFILE":"MAKE PROFILE PUBLIC");visibility.type="button";
   visibility.addEventListener("click",()=>updateAuthor(author.id,{is_public:!author.is_public},visibility));
-  actions.append(visibility);card.append(actions);root.append(card);
+  const view=managerNode("a","button-link","VIEW PROFILE ↗");view.href="profile.html?handle="+encodeURIComponent(author.handle);view.target="_blank";view.rel="noopener";
+  actions.append(visibility,view);card.append(actions);root.append(card);
  }
 }
 async function updateAuthor(id,changes,button){
@@ -168,7 +196,7 @@ function renderGameManager(){
   const related=adminPackCache.filter(p=>p.game_title===game.game_title);
   const card=managerNode("article","submission-card");
   card.append(managerNode("h3","",game.game_title));
-  card.append(managerNode("p","submission-meta",related.length+" modpack(s) · "+related.filter(p=>p.status==="published").length+" published"));
+  card.append(managerNode("p","submission-meta",plural(related.length,"modpack","modpacks")+" · "+related.filter(p=>p.status==="published").length+" published"));
   const names=managerNode("p","admin-muted",related.map(p=>p.title+" ["+p.status+"]").join(" · "));
   card.append(names);root.append(card);
  }
@@ -185,6 +213,8 @@ function renderPackManager(){
   actions.append(edit);card.append(actions);root.append(card);
  }
 }
+let editingPackCover=null,removeEditCover=false,editingEntryOriginal=null;
+function setEditCoverPreview(url){$("editPackCoverPreview").hidden=!url;if(url)$("editPackCoverPreview").src=url;$("removeEditPackCover").hidden=!url;}
 function openPackEditor(pack){
  $("packEditor").classList.remove("hidden");
  $("packEditorHeading").textContent="EDIT · "+pack.title;
@@ -200,99 +230,129 @@ function openPackEditor(pack){
  $("editPackInstallation").value=pack.installation_guide||"";
  $("editPackTroubleshooting").value=pack.troubleshooting||"";
  $("editPackStatus").value=pack.status||"draft";
+ $("editPackCover").value="";editingPackCover=pack.cover_image_url||null;removeEditCover=false;setEditCoverPreview(editingPackCover);
  $("entryEditForm").classList.add("hidden");
  say("packEditorMessage","");
  $("packEditor").scrollIntoView({behavior:"smooth",block:"start"});
  loadEntryManager(pack.id).catch(e=>say("packEditorMessage",e.message));
 }
+$("editPackCover").addEventListener("change",()=>{const file=$("editPackCover").files[0];if(!file)return;removeEditCover=false;setEditCoverPreview(URL.createObjectURL(file));});
+$("removeEditPackCover").addEventListener("click",()=>{$("editPackCover").value="";removeEditCover=true;setEditCoverPreview(null);});
 async function loadEntryManager(packId){
  const {data,error}=await supabase.from("modpack_entries").select("*").eq("modpack_id",packId).order("position");
  if(error)throw error;
  editingEntries=data||[];
  const root=$("entryManagerList");root.replaceChildren();
  if(!editingEntries.length){root.append(managerNode("p","admin-muted","No entries. Add the first load-order entry."));return;}
- editingEntries.forEach(entry=>{
+ editingEntries.forEach((entry,index)=>{
   const row=managerNode("div","entry-manager-row");
   const copy=managerNode("div","");
   copy.append(managerNode("strong","",String(entry.position).padStart(2,"0")+". "+entry.title));
-  copy.append(managerNode("small","",entry.group_name+" · "+entry.entry_type+(entry.nexus_mod_id?" · Nexus #"+entry.nexus_mod_id:"")));
+  const credit=entry.entry_type==="official_module"?"official module":entry.original_author?"by "+entry.original_author:"original creator missing";
+  copy.append(managerNode("small",entry.entry_type!=="official_module"&&!entry.original_author?"needs-attention":"",entry.group_name+" · "+credit+(entry.nexus_mod_id?" · Nexus #"+entry.nexus_mod_id:"")));
   const actions=managerNode("div","entry-manager-actions");
   const edit=managerNode("button","admin-quiet","EDIT");edit.type="button";edit.addEventListener("click",()=>fillEntryEditor(entry));
-  const up=managerNode("button","admin-quiet","↑");up.type="button";up.disabled=entry.position===Math.min(...editingEntries.map(x=>x.position));up.addEventListener("click",()=>moveManagedEntry(entry,-1));
-  const down=managerNode("button","admin-quiet","↓");down.type="button";down.disabled=entry.position===Math.max(...editingEntries.map(x=>x.position));down.addEventListener("click",()=>moveManagedEntry(entry,1));
-  const del=managerNode("button","admin-quiet","DELETE");del.type="button";del.addEventListener("click",()=>deleteManagedEntry(entry));
+  const up=managerNode("button","admin-quiet","↑");up.type="button";up.disabled=index===0;up.setAttribute("aria-label","Move "+entry.title+" up");up.addEventListener("click",()=>moveManagedEntry(index,-1,up));
+  const down=managerNode("button","admin-quiet","↓");down.type="button";down.disabled=index===editingEntries.length-1;down.setAttribute("aria-label","Move "+entry.title+" down");down.addEventListener("click",()=>moveManagedEntry(index,1,down));
+  const del=managerNode("button","admin-quiet danger-action","DELETE");del.type="button";del.addEventListener("click",()=>deleteManagedEntry(entry,del));
   actions.append(edit,up,down,del);row.append(copy,actions);root.append(row);
  });
 }
+function syncEntryTypeFields(){const nexus=$("editEntryType").value==="nexus_mod";document.querySelectorAll("#entryEditForm .nexus-only").forEach(field=>field.hidden=!nexus);$("editEntryUrl").required=nexus;}
+$("editEntryType").addEventListener("change",syncEntryTypeFields);
+$("editEntryUrl").addEventListener("input",()=>{
+ if(!editingEntryOriginal)return;
+ if($("editEntryUrl").value.trim()!==(editingEntryOriginal.source_url||"")&&$("editEntryAuthor").value===(editingEntryOriginal.original_author||"")&&$("editEntryAuthorUrl").value===(editingEntryOriginal.original_author_url||"")){
+  $("editEntryAuthor").value="";$("editEntryAuthorUrl").value="";
+  say("packEditorMessage","The mod link changed, so the original creator was cleared. Fill in the new mod's creator.");
+ }
+});
 function fillEntryEditor(entry=null){
+ editingEntryOriginal=entry;
  $("entryEditForm").classList.remove("hidden");
  $("editEntryId").value=entry?.id||"";
- $("editEntryPosition").value=entry?.position??(editingEntries.length?Math.max(...editingEntries.map(x=>x.position))+1:1);
+ $("editEntryPosition").value=entry?.position??(editingEntries.length+1);
+ $("editEntryPosition").max=String(editingEntries.length+(entry?0:1));
  $("editEntryTitle").value=entry?.title||"";
  $("editEntryGroup").value=entry?.group_name||"General";
- $("editEntryType").value=entry?.entry_type||"nexus_mod";
- $("editEntryDomain").value=entry?.nexus_game_domain||"";
- $("editEntryNexusId").value=entry?.nexus_mod_id||"";
+ $("editEntryType").value=entry?.entry_type==="official_module"?"official_module":"nexus_mod";
  $("editEntryUrl").value=entry?.source_url||"";
+ $("editEntryAuthor").value=entry?.original_author||"";
+ $("editEntryAuthorUrl").value=entry?.original_author_url||"";
  $("editEntryInstall").value=entry?.install_note||"";
  $("editEntryCompatibility").value=entry?.compatibility_note||"";
  $("editEntryOptional").checked=!!entry?.optional;
+ syncEntryTypeFields();
+ $("entryEditForm").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-async function moveManagedEntry(entry,delta){
+async function moveManagedEntry(index,delta,control){
+ control.disabled=true;
  try{
-  const sorted=[...editingEntries].sort((a,b)=>a.position-b.position);
-  const index=sorted.findIndex(x=>x.id===entry.id),other=sorted[index+delta];if(!other)return;
-  const temporary=sorted.length+10000;
-  let r=await supabase.from("modpack_entries").update({position:temporary}).eq("id",entry.id);if(r.error)throw r.error;
-  r=await supabase.from("modpack_entries").update({position:entry.position}).eq("id",other.id);if(r.error)throw r.error;
-  r=await supabase.from("modpack_entries").update({position:other.position}).eq("id",entry.id);if(r.error)throw r.error;
+  const ids=editingEntries.map(entry=>entry.id);
+  [ids[index],ids[index+delta]]=[ids[index+delta],ids[index]];
+  const {error}=await supabase.rpc("reorder_modpack_entries",{p_modpack_id:$("editPackId").value,p_entry_ids:ids});if(error)throw error;
   await loadEntryManager($("editPackId").value);
- }catch(e){say("packEditorMessage",e.message||"Could not reorder entry.");}
+ }catch(e){say("packEditorMessage",e.message||"Could not reorder entry.");control.disabled=false;}
 }
-async function deleteManagedEntry(entry){
- if(!confirm("Delete "+entry.title+" from this modpack?"))return;
+async function deleteManagedEntry(entry,control){
+ if(!confirm("Delete \""+entry.title+"\" from this modpack?"))return;
+ control.disabled=true;
  try{
-  const {error}=await supabase.from("modpack_entries").delete().eq("id",entry.id);if(error)throw error;
-  const {data,error:readError}=await supabase.from("modpack_entries").select("id,position").eq("modpack_id",$("editPackId").value).order("position");
-  if(readError)throw readError;
-  for(let i=0;i<data.length;i++){const u=await supabase.from("modpack_entries").update({position:20000+i}).eq("id",data[i].id);if(u.error)throw u.error;}
-  for(let i=0;i<data.length;i++){const u=await supabase.from("modpack_entries").update({position:i+1}).eq("id",data[i].id);if(u.error)throw u.error;}
-  await loadEntryManager($("editPackId").value);
- }catch(e){say("packEditorMessage",e.message||"Could not delete entry.");}
+  const {error}=await supabase.rpc("delete_modpack_entry",{p_entry_id:entry.id});if(error)throw error;
+  await loadEntryManager($("editPackId").value);await loadPacks();
+ }catch(e){say("packEditorMessage",e.message||"Could not delete entry.");control.disabled=false;}
 }
 $("packEditForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=$("packEditForm").querySelector('button[type="submit"]');button.disabled=true;
  try{
   const id=$("editPackId").value;
-  const update={title:$("editPackTitle").value.trim(),game_title:$("editPackGame").value.trim(),game_domain:$("editPackDomain").value.trim()||null,game_version:$("editPackVersion").value.trim(),dlc:$("editPackDlc").value.split(",").map(x=>x.trim()).filter(Boolean),summary:$("editPackSummary").value.trim(),description:$("editPackDescription").value.trim(),compatibility_notes:$("editPackCompatibility").value.trim(),installation_guide:$("editPackInstallation").value.trim(),troubleshooting:$("editPackTroubleshooting").value.trim(),status:$("editPackStatus").value,updated_at:new Date().toISOString()};
+  const pack=adminPackCache.find(p=>p.id===id);
+  const newStatus=$("editPackStatus").value;
+  if(pack&&newStatus!==pack.status&&newStatus==="published"&&!confirm("Publish \""+pack.title+"\"? It will appear on the public site straight away."))return;
+  const update={title:$("editPackTitle").value.trim(),game_title:$("editPackGame").value.trim(),game_domain:$("editPackDomain").value.trim().toLowerCase()||null,game_version:$("editPackVersion").value.trim(),dlc:$("editPackDlc").value.split(",").map(x=>x.trim()).filter(Boolean),summary:$("editPackSummary").value.trim(),description:$("editPackDescription").value.trim(),compatibility_notes:$("editPackCompatibility").value.trim(),installation_guide:$("editPackInstallation").value.trim(),troubleshooting:$("editPackTroubleshooting").value.trim(),status:newStatus,updated_at:new Date().toISOString()};
+  if(newStatus==="published"&&pack?.status!=="published")update.published_at=new Date().toISOString();
+  const file=$("editPackCover").files[0];
+  if(file)update.cover_image_url=await uploadCover(supabase,file,"pack-covers/admin");
+  else if(removeEditCover)update.cover_image_url=null;
   const {error}=await supabase.from("modpacks").update(update).eq("id",id);if(error)throw error;
+  if((file||removeEditCover)&&editingPackCover)await removeOldCover(supabase,editingPackCover,"pack-covers/admin");
+  editingPackCover=update.cover_image_url===undefined?editingPackCover:update.cover_image_url;removeEditCover=false;$("editPackCover").value="";
   say("packEditorMessage","Modpack saved.");await loadPacks();
  }catch(e){say("packEditorMessage",e.message||"Could not save modpack.");}finally{button.disabled=false;}
 });
 $("addEntryToggle").addEventListener("click",()=>fillEntryEditor());
-$("cancelEntryEdit").addEventListener("click",()=>$("entryEditForm").classList.add("hidden"));
+$("cancelEntryEdit").addEventListener("click",()=>{editingEntryOriginal=null;$("entryEditForm").classList.add("hidden");});
 $("entryEditForm").addEventListener("submit",async event=>{
  event.preventDefault();const button=$("entryEditForm").querySelector('button[type="submit"]');button.disabled=true;
  try{
-  const type=$("editEntryType").value,domain=$("editEntryDomain").value.trim(),nexusId=Number($("editEntryNexusId").value)||null;
-  if(type==="nexus_mod"&&(!domain||!nexusId))throw new Error("Nexus entries need a game domain and mod ID.");
-  const payload={modpack_id:$("editPackId").value,position:Number($("editEntryPosition").value),title:$("editEntryTitle").value.trim(),group_name:$("editEntryGroup").value.trim(),entry_type:type,nexus_game_domain:type==="nexus_mod"?domain:null,nexus_mod_id:type==="nexus_mod"?nexusId:null,source_url:$("editEntryUrl").value.trim()||null,install_note:$("editEntryInstall").value.trim(),compatibility_note:$("editEntryCompatibility").value.trim(),optional:$("editEntryOptional").checked};
-  const id=$("editEntryId").value;
+  const type=$("editEntryType").value;
   const packId=$("editPackId").value;
-  if(id){
-    const park=await supabase.from("modpack_entries").update({position:30000}).eq("id",id);if(park.error)throw park.error;
-    const result=await supabase.from("modpack_entries").update(payload).eq("id",id);if(result.error)throw result.error;
-  }else{
-    payload.position=30000;
-    const result=await supabase.from("modpack_entries").insert(payload);if(result.error)throw result.error;
+  const pack=adminPackCache.find(p=>p.id===packId);
+  let parsed=null,author=null,authorUrl=null;
+  if(type==="nexus_mod"){
+   parsed=parseNexusUrl($("editEntryUrl").value);
+   checkSameGame(parsed,pack?.game_domain);
+   author=$("editEntryAuthor").value.trim()||null;
+   authorUrl=parseAuthorUrl($("editEntryAuthorUrl").value);
+   if(authorUrl&&!author)throw new Error("Add the creator's name as well as their profile link.");
   }
-  const {data:all,error:readError}=await supabase.from("modpack_entries").select("id,position").eq("modpack_id",packId).order("position");
-  if(readError)throw readError;
-  const ordered=[...all].sort((a,b)=>a.position-b.position);
-  const moving=ordered.find(x=>x.position===30000);
-  if(moving){ordered.splice(ordered.indexOf(moving),1);ordered.splice(Math.max(0,Math.min(ordered.length,payload.position-1)),0,moving);}
-  for(let i=0;i<ordered.length;i++){const park=await supabase.from("modpack_entries").update({position:40000+i}).eq("id",ordered[i].id);if(park.error)throw park.error;}
-  for(let i=0;i<ordered.length;i++){const place=await supabase.from("modpack_entries").update({position:i+1}).eq("id",ordered[i].id);if(place.error)throw place.error;}
+  const payload={title:$("editEntryTitle").value.trim(),group_name:$("editEntryGroup").value.trim()||"General",entry_type:type,nexus_game_domain:parsed?.domain||null,nexus_mod_id:parsed?.id||null,source_url:parsed?.url||null,original_author:author,original_author_url:authorUrl,install_note:$("editEntryInstall").value.trim(),compatibility_note:$("editEntryCompatibility").value.trim(),optional:$("editEntryOptional").checked};
+  const id=$("editEntryId").value;
+  let entryId=id;
+  if(id){
+   const {error}=await supabase.from("modpack_entries").update(payload).eq("id",id);if(error)throw error;
+  }else{
+   const position=editingEntries.length+1;
+   const {data,error}=await supabase.from("modpack_entries").insert({...payload,modpack_id:packId,position}).select("id").single();if(error)throw error;
+   entryId=data.id;
+  }
+  // Put the entry at the requested position, all in one database action.
+  const wanted=Math.max(1,Math.min(Number($("editEntryPosition").value)||1,editingEntries.length+(id?0:1)));
+  const ids=editingEntries.map(entry=>entry.id).filter(existing=>existing!==entryId);
+  ids.splice(wanted-1,0,entryId);
+  const current=id?editingEntries.findIndex(entry=>entry.id===id)+1:editingEntries.length+1;
+  if(wanted!==current){const {error}=await supabase.rpc("reorder_modpack_entries",{p_modpack_id:packId,p_entry_ids:ids});if(error)throw error;}
+  editingEntryOriginal=null;
   $("entryEditForm").classList.add("hidden");say("packEditorMessage","Load-order entry saved.");await loadEntryManager(packId);
  }catch(e){say("packEditorMessage",e.message||"Could not save entry.");}finally{button.disabled=false;}
 });
@@ -375,69 +435,6 @@ $("loginForm").addEventListener("submit", async event => {
     busy = false;
   }
 });
-
-async function applyRswRebuiltPdfAudit(button) {
-  if (busy) return;
-  busy = true;
-  button.disabled = true;
-  say("dashboardMessage", "Checking admin unlock and preparing RSW REBUILT update...");
-  try {
-    const { data: unlocked, error: unlockError } = await supabase.rpc("is_mod_vault_admin_unlocked");
-    if (unlockError) throw unlockError;
-    if (!unlocked) throw new Error("Admin unlock expired. Sign in and unlock Admin Control again.");
-    const { data: packs, error: packError } = await supabase.from("modpacks").select("id,title,slug").eq("slug","rsw-rebuilt").limit(1);
-    if (packError) throw packError;
-    const pack = packs?.[0];
-    if (!pack) throw new Error("RSW REBUILT was not found. No changes were made.");
-    const packUpdate = {"summary":"Vanilla+ Gore, Physics, Gear & Diplomacy Build","description":"A 42-position Mount & Blade II: Bannerlord load order for Bannerlord v1.4.8 with the War Sails DLC. It contains 36 Nexus Mods entries and 6 official TaleWorlds modules.\n\nBUILD PHILOSOPHY\nThe pack keeps its gore, ragdoll-physics and equipment features while preserving vanilla combat formulas, troop composition and AI behaviour. It adds political systems, civil wars, espionage, armor, weapons, mounts, lighting and character customisation.\n\nLOAD-ORDER GROUPS\nA. Mandatory Core Frameworks, positions 1-6.\nB. Official TaleWorlds Modules, positions 7-12.\nC. Core Gore, Ragdoll Physics & Gear, positions 13-20.\nD. Extra Armor, Clothing & Mounts, positions 21-27.\nE. Body Mesh, Hair & Character Customization, positions 28-31.\nF. Graphics, Lighting & Battlefield Atmosphere, positions 32-35.\nG. Diplomacy, Politics & Kingdom Overhauls, positions 36-42.\n\nAll entries retain the numbered order from the source PDF. Open each original Nexus page for its current files, requirements and release notes.","compatibility_notes":"TARGET VERSION: Bannerlord v1.4.8 with War Sails DLC. The source guide selects this version because DismembermentPlus v2.0.8.8 and Realistic Blood v1.1.8 target the v1.4.x branch. Mod versions and compatibility can change, so verify the Files and Requirements tabs on every original Nexus page before installing.\n\nEXCLUDED MODS: Do not add Realistic Battle Mod (RBM), My Little Warband, Calradia at War, Xorberax's Legacy or Serve as Soldier. This build intentionally retains vanilla combat, troop and AI behaviour.\n\nEXCLUDED PATCHES: Do not install optional RBM compatibility patches for Open Source Armory, Open Source Weaponry, Open Source Saddlery, Swadian Armoury or Bahamut's Armory. The source guide warns that these patches can overwrite armor stats and change vanilla damage values when RBM is not installed.\n\nPOLITICAL STACK: Do not add Banner Kings or extra troop mods. The source guide identifies conflicts with Bellum Civile and War Sails naval mechanics. Keep the political stack to Diplomacy, Separatism, Bellum Civile and Fourberie.\n\nOFFICIAL MODULES: Keep Native, SandBox Core, CustomBattle, Sandbox, StoryMode and War Sails in their native TaleWorlds order at positions 7-12.","installation_guide":"1. Install the main files specified by each entry. Check the original Nexus Files and Requirements tabs for the release that matches Bannerlord v1.4.8.\n2. Enable the modules in the exact numbered order. Positions 1-6 are the core frameworks. Positions 7-12 are the official TaleWorlds modules. Continue with positions 13-42 as listed.\n3. BLSE: Extract its files into the game's bin\\Win64_Shipping_Client\\ folder. Launch using Bannerlord.BLSE.LauncherEx.exe. The source guide marks this as essential for non-Steam/repack builds.\n4. WINDOWS DLL UNBLOCK: Before the first launch, open PowerShell in the Bannerlord root folder and run:\ndir -Path \"Modules\" -Recurse | Unblock-File\n5. Apply the required in-game settings:\n   - Stagger And Ragdoll, position 17: load below Delirium Body Physics at position 16. In Mod Options, disable Death Ragdoll overrides. Delirium handles fatal falls while Stagger handles live hit flinches, 22-zone wounds and knockdowns.\n   - Diplomacy, position 36: set Non-Aggression Pact Duration to 0.\n   - Separatism, position 37: set Chaos Start to OFF.\n6. Keep optional RBM patches and excluded overhaul mods out of this build. Back up your saves before testing a changed load order.","troubleshooting":"If the game crashes after changing the list, first confirm Bannerlord v1.4.8 and War Sails, then restore the exact numbered load order. Check that the required main files match the game version and that excluded RBM patches or combat/troop overhauls were not added. For Windows DLL loading problems, use the PowerShell Unblock-File command in the installation guide. Better Exception Window is included at position 5 to help identify a module involved in a crash. This guide does not establish a universal fix. Check the affected mod's original Nexus page and logs for version-specific problems."};
-    const { data: updatedPack, error: updatePackError } = await supabase.from("modpacks").update(packUpdate).eq("id",pack.id).select("id");
-    if (updatePackError) throw updatePackError;
-    if (!updatedPack?.length) throw new Error("Pack details were not updated. Check admin permissions and try again.");
-    const groups = [{"from":1,"to":6,"group":"Mandatory Core Frameworks","compatibility":"Mandatory framework group. Load this entry in the exact numbered sequence at the very top, before the official TaleWorlds modules."},{"from":7,"to":12,"group":"Official TaleWorlds Modules","compatibility":"Official module. Do not move it out of the native TaleWorlds sequence.","install":"Keep enabled in the native TaleWorlds module order at positions 7-12, directly below the six mandatory core frameworks."},{"from":13,"to":16,"group":"Core Gore, Ragdoll Physics & Gear","compatibility":"Use the v1.4.x or v1.4.8-compatible release. Keep the listed order. Do not add other dismemberment or execution mods."},{"from":17,"to":17,"group":"Core Gore, Ragdoll Physics & Gear","compatibility":"Must load below Delirium Body Physics at position 16. Disable Death Ragdoll overrides in Mod Options so Delirium handles fatal falls while Stagger handles live hit flinches, 22-zone wounds and knockdowns."},{"from":18,"to":20,"group":"Core Gore, Ragdoll Physics & Gear","compatibility":"Install the main v1.4.x file only. Do not install the optional RBM compatibility patch. Keep the listed order."},{"from":21,"to":27,"group":"Extra Armor, Clothing & Mounts","compatibility":"Item additions intended to merge into town markets and tournament pools without altering vanilla combat formulas. Do not install a separate RBM patch for Swadian Armoury or Bahamut's Armory."},{"from":28,"to":31,"group":"Body Mesh, Hair & Character Customization","compatibility":"Cosmetic body-mesh, hair and character-slider tools. Vanilla army troop compositions remain untouched. Do not add competing body-mesh frameworks."},{"from":32,"to":35,"group":"Graphics, Lighting & Battlefield Atmosphere","compatibility":"Visual and lighting additions. This group is intended to leave combat rules and AI behaviour unchanged. Leave out optional ReShade presets for Dro's Lighting Improvements."},{"from":36,"to":42,"group":"Diplomacy, Politics & Kingdom Overhauls","compatibility":"Political and kingdom systems. Keep this stack to Diplomacy, Separatism, Bellum Civile and Fourberie. Apply the required Diplomacy and Separatism MCM settings from the pack guide."}];
-    for (const group of groups) {
-      const update = {group_name:group.group,compatibility_note:group.compatibility};
-      if (group.install) update.install_note = group.install;
-      const {data,error} = await supabase.from("modpack_entries").update(update).eq("modpack_id",pack.id).gte("position",group.from).lte("position",group.to).select("id");
-      if(error) throw error;
-      if(data?.length !== group.to-group.from+1) throw new Error("Unexpected row count for positions "+group.from+"-"+group.to+". Stop and inspect the pack before retrying.");
-    }
-    const {data:diplomacyRows,error:diplomacyError} = await supabase.from("modpack_entries").update({install_note:"MCM rule: Set Non-Aggression Pact Duration to 0 so AI treaties do not block Bellum Civile scripted civil wars."}).eq("modpack_id",pack.id).eq("position",36).select("id");
-    if(diplomacyError) throw diplomacyError;
-    if(diplomacyRows?.length !== 1) throw new Error("Diplomacy setting note did not update.");
-    const {data:separatismRows,error:separatismError} = await supabase.from("modpack_entries").update({install_note:"MCM rule: Set Chaos Start to OFF so the campaign map starts normally instead of fragmenting immediately."}).eq("modpack_id",pack.id).eq("position",37).select("id");
-    if(separatismError) throw separatismError;
-    if(separatismRows?.length !== 1) throw new Error("Separatism setting note did not update.");
-    const nexusReplacements = [
-      {position:25,title:"REGGIE'S Civilian Equipment",nexus_mod_id:10614,source_url:"https://www.nexusmods.com/mountandblade2bannerlord/mods/10614",install_note:"Install the main file. Load after all armor and weapon additions. Requires Bannerlord.Harmony.",compatibility_note:"Supports Bannerlord 1.3.15 and newer according to the Nexus page. Its runtime item handling is designed to include vanilla, War Sails and mod-added equipment. Confirm the installed release against Bannerlord v1.4.8."},
-      {position:26,title:"Jerkins of Gondor (including Female version)",nexus_mod_id:14378,source_url:"https://www.nexusmods.com/mountandblade2bannerlord/mods/14378",install_note:"Install the JerkinsOfGondor main module. If using Tales from the Age of Men, follow the separate file-copy instructions on the Nexus page.",compatibility_note:"A standalone Gondorian clothing addition. The Nexus page describes it as a first-version release and notes that some models may clip and the female mesh is still a work in progress. Check its current requirements before enabling."},
-      {position:27,title:"Cloth Physics Everywhere",nexus_mod_id:14597,source_url:"https://www.nexusmods.com/mountandblade2bannerlord/mods/14597",install_note:"Install the main file below Harmony, MCM and the native modules. Configure optional cape simulation in MCM only if wanted.",compatibility_note:"The Nexus file page lists Bannerlord v1.4.8. Requires Harmony and Mod Configuration Menu v5. The optional extended battle-cape setting can cost FPS in large battles and is off by default. This adds cloth simulation, not new cape items."}
-    ];
-    for (const replacement of nexusReplacements) {
-      const {data,error} = await supabase.from("modpack_entries").update({
-        title:replacement.title,
-        nexus_game_domain:"mountandblade2bannerlord",
-        nexus_mod_id:replacement.nexus_mod_id,
-        source_url:replacement.source_url,
-        install_note:replacement.install_note,
-        compatibility_note:replacement.compatibility_note
-      }).eq("modpack_id",pack.id).eq("position",replacement.position).eq("entry_type","nexus_mod").select("id");
-      if(error) throw error;
-      if(data?.length !== 1) throw new Error("Could not update replacement at position " + replacement.position + ". Stop and inspect the load order.");
-    }
-    const {data:officialRows,error:officialError} = await supabase.from("modpack_entries").update({creator_notes:"Official base-game or War Sails DLC module maintained by TaleWorlds."}).eq("modpack_id",pack.id).gte("position",7).lte("position",12).select("id");
-    if(officialError) throw officialError;
-    if(officialRows?.length !== 6) throw new Error("Official module notes did not update across all six entries.");
-    say("dashboardMessage","RSW REBUILT PDF audit applied. Refreshing...");
-    await loadPacks();
-    say("dashboardMessage","RSW REBUILT updated. Pack guide and all 42 load-order entries verified.");
-  } catch(e) {
-    say("dashboardMessage",e.message || "Could not apply the RSW REBUILT update.");
-  } finally {
-    button.disabled = false;
-    busy = false;
-  }
-}
-
 
 /* Admin Studio CMS */
 let cropSourceImage = null;
@@ -908,10 +905,24 @@ async function loadRevisions(){
 }
 
 $("refresh").addEventListener("click", () => loadPacks().catch(e => say("dashboardMessage", e.message)));
-$("applyRswPdfAudit").addEventListener("click", () => {
-  if (!window.confirm("Apply the PDF audit to RSW REBUILT? This updates its published guide and the 42 existing entries without changing their order or links.")) return;
-  applyRswRebuiltPdfAudit($("applyRswPdfAudit"));
-});
+async function loadAuditLog(){
+  const root=$("auditList");root.replaceChildren(managerNode("p","admin-muted","Loading recent changes..."));
+  const {data,error}=await supabase.from("admin_audit_log").select("action,entity_type,entity_id,details,created_at").order("created_at",{ascending:false}).limit(40);
+  root.replaceChildren();
+  if(error){root.append(managerNode("p","admin-muted",error.message));return;}
+  if(!data?.length){root.append(managerNode("p","admin-muted","No changes recorded yet."));return;}
+  const names={modpacks:"Modpack",modpack_entries:"Load-order entry",author_profiles:"Creator profile",admin_users:"Admin account",site_pages:"Site page",site_settings:"Site setting"};
+  for(const row of data){
+   const item=managerNode("div","audit-row");
+   const what=row.details?.new?.title||row.details?.old?.title||row.details?.new?.handle||row.details?.old?.handle||"";
+   const changed=row.details?.changed?Object.keys(row.details.changed).join(", "):"";
+   const action=row.action.startsWith("status:")?"status → "+row.action.slice(7):row.action;
+   item.append(managerNode("time","",new Date(row.created_at).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})),managerNode("strong","",(names[row.entity_type]||row.entity_type)+" · "+action),managerNode("span","",[what,changed&&"changed: "+changed].filter(Boolean).join(" · ")));
+   root.append(item);
+  }
+}
+$("refreshAudit").addEventListener("click",()=>loadAuditLog());
+document.querySelector('[data-workspace="maintenance"]').addEventListener("click",()=>loadAuditLog());
 $("signOut").addEventListener("click", async () => {
   await supabase.auth.signOut({ scope: "local" });
   $("loginForm").reset();

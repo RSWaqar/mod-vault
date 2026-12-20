@@ -128,3 +128,72 @@ test("game and pack pages show the game artwork in their banners", async ({ page
   expect(await packArt.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
   expect(await fitsScreen(page, ".pack-banner-copy h1, .banner-tags")).toBe(true);
 });
+
+test("homepage wording, footer and one-line header", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#openGame .feature-copy small")).toContainText(/1 MODPACK AVAILABLE/);
+  await expect(page.locator("#openGame .feature-copy small")).not.toContainText("MODPACKS AVAILABLE");
+  await expect(page.locator("#homeGameCount")).toHaveText(/^\d+ GAMES?$/);
+  await expect(page.locator("body > footer.site-footer")).toBeVisible();
+  await expect(page.locator("#homeBtn")).toHaveCount(0);
+  if ((page.viewportSize()?.width || 0) > 900) {
+    for (const width of [1000, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const navHeights = await page.locator("#mainNav a").evaluateAll(links => links.map(link => link.getBoundingClientRect().height));
+      const headerHeight = await page.locator(".topbar").evaluate(header => header.getBoundingClientRect().height);
+      expect(Math.max(...navHeights)).toBeLessThanOrEqual(headerHeight + 1);
+      const labels = await page.locator("#mainNav a, .top-actions > *:not([hidden])").evaluateAll(items => items.filter(item => item.offsetParent !== null).map(item => { const range = document.createRange(); range.selectNodeContents(item); return new Set([...range.getClientRects()].map(rect => Math.round(rect.top))).size; }));
+      expect(labels.every(count => count <= 1)).toBe(true);
+    }
+  }
+});
+
+test("pack page folds the long guide and shows the curator once", async ({ page }) => {
+  await page.goto("/?pack=rsw-rebuilt");
+  await expect(page.locator("#modList .mod-card").first()).toBeVisible();
+  await expect(page.locator(".author-note .guide-fold")).toHaveCount(3);
+  await expect(page.locator("#listCurator")).toContainText("curated by");
+  await expect(page.locator("#modList .collection-curator-credit")).toHaveCount(0);
+  await expect(page.locator("#listCurator .official-mv-badge")).toHaveCount(0);
+});
+
+test("creators list shows proper cards with one badge each", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/authors.html");
+  const card = page.locator(".creator-card").first();
+  await expect(card).toBeVisible();
+  await expect(card.locator(".official-mv-badge")).toHaveCount(1);
+  await expect(card.locator("h3 .official-mv-badge")).toHaveCount(1);
+  await expect(card.locator(".creator-open")).toHaveAttribute("href", /profile\.html\?handle=/);
+  await expect(card.locator(".creator-count")).toHaveText(/^\d+ PUBLISHED MODPACKS?$/);
+  await expect(page.locator("#mainNav a")).toHaveCount(4);
+  await expect(page.locator("body > footer.site-footer")).toBeVisible();
+  expect(await fitsScreen(page, ".creator-card")).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("profile shows packs as cards and a clear date", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/profile.html?handle=RSWaqar");
+  const card = page.locator(".profile-pack-card").first();
+  await expect(card).toBeVisible();
+  await expect(card.locator(".profile-pack-open")).toHaveAttribute("href", /\?pack=/);
+  expect(await card.locator(".profile-pack-cover img").evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+  await expect(page.locator(".profile-hero .official-mv-badge")).toHaveCount(1);
+  await expect(page.locator(".profile-hero")).toContainText(/Member since \d{1,2} [A-Z][a-z]{2} \d{4}/);
+  expect(await fitsScreen(page, ".profile-pack-card")).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("studio and admin pages load with the new controls", async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto("/author.html");
+  await expect(page.locator("#forgotPassword")).toBeVisible();
+  await expect(page.locator('input[name="entryType"]')).toHaveCount(2);
+  await expect(page.locator("#entryAuthor")).toHaveCount(1);
+  await page.goto("/admin.html");
+  await expect(page.locator("#applyRswPdfAudit")).toHaveCount(0);
+  await expect(page.locator("[data-review-filter]")).toHaveCount(4);
+  await expect(page.locator("#editEntryAuthor")).toHaveCount(1);
+  expect(errors).toEqual([]);
+});

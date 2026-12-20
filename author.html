@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/icons/favicon-96.png" sizes="96x96" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><script src="fit-screen.js?v=1"></script><meta name="theme-color" content="#111214">
 <title>MOD VAULT | Modpack Studio</title>
-<link rel="stylesheet" href="styles.css?v=fit-screen-1">
-<link rel="stylesheet" href="admin.css?v=modpack-studio-1">
+<link rel="stylesheet" href="styles.css?v=upgrade-2026-12-20">
+<link rel="stylesheet" href="admin.css?v=upgrade-2026-12-20">
 
-<link rel="stylesheet" href="author.css?v=fit-screen-1"></head>
+<link rel="stylesheet" href="author.css?v=upgrade-2026-12-20"></head>
 <body class="admin-body">
 <header class="topbar admin-topbar">
 <a class="brand" href="./"><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>MODPACK STUDIO</small></span></a>
@@ -20,55 +20,79 @@
 <label for="email">EMAIL</label><input id="email" type="email" autocomplete="email" required placeholder="Your email address">
 <label for="password">PASSWORD</label><input id="password" type="password" minlength="8" autocomplete="current-password" required placeholder="Your password">
 <button class="red-button admin-submit" id="authSubmit" type="submit">SIGN IN</button><p id="authMessage" class="admin-message" role="status"></p>
-</form><button id="toggleAuth" class="text-switch" type="button">Need an account? Register</button>
+</form>
+<div class="auth-links"><button id="toggleAuth" class="text-switch" type="button">Need an account? Register</button><button id="forgotPassword" class="text-switch" type="button">Forgot password?</button></div>
+</section>
+<section id="resetPanel" class="admin-panel login-panel hidden">
+<p class="section-kicker">MOD VAULT CREATOR ACCESS</p><h1>CHOOSE A NEW PASSWORD</h1>
+<p class="admin-muted">You opened a password reset link. Enter your new password twice.</p>
+<form id="resetForm">
+<label for="newPassword">NEW PASSWORD</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required>
+<label for="newPasswordAgain">REPEAT NEW PASSWORD</label><input id="newPasswordAgain" type="password" minlength="8" autocomplete="new-password" required>
+<button class="red-button admin-submit" type="submit">SAVE NEW PASSWORD</button><p id="resetMessage" class="admin-message" role="status"></p>
+</form>
 </section>
 <section id="creatorArea" class="hidden">
 <div class="admin-heading"><div><p class="section-kicker">MOD VAULT / CREATOR WORKSPACE</p><h1 id="welcomeTitle">MODPACK STUDIO</h1><p class="admin-muted">Build complete load orders for a specific game version.</p></div><button id="signOut" class="admin-quiet" type="button">SIGN OUT</button></div>
 <section id="profileSetup" class="admin-panel hidden"><h2>CREATE YOUR CREATOR PROFILE</h2><p class="admin-muted">Your existing admin account will be recognised automatically.</p>
 <form id="profileForm" class="author-form">
-<label for="handle">PUBLIC HANDLE</label><input id="handle" value="RSWaqar" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}">
+<label for="handle">PUBLIC HANDLE</label><input id="handle" required minlength="3" maxlength="24" pattern="[A-Za-z0-9_]{3,24}" placeholder="Letters, numbers and _ only">
 <label for="displayName">DISPLAY NAME</label><input id="displayName" required maxlength="60" placeholder="Your display name">
 <label for="bio">BIO</label><textarea id="bio" maxlength="500" placeholder="Tell visitors about your modpack work."></textarea>
 <button class="red-button" type="submit">SAVE CREATOR PROFILE</button><p id="profileMessage" class="admin-message"></p>
 </form></section>
 <section id="workspace" class="hidden">
-<div class="author-profile-strip"><div><p class="section-kicker">SIGNED IN AS</p><h2 id="profileName"></h2><p id="profileHandle" class="admin-muted"></p><span id="profileRole" class="admin-role-tag" hidden>✦ ADMIN</span></div><div><a id="profilePublicLink" class="profile-public-link" href="#">VIEW PROFILE ↗</a></div></div>
+<div class="author-profile-strip"><div><p class="section-kicker">SIGNED IN AS</p><h2 id="profileName"></h2><p id="profileHandle" class="admin-muted"></p><span id="profileRole" class="admin-role-tag" hidden>✦ ADMIN</span><p id="verifyHint" class="admin-muted verify-hint" hidden>An admin needs to verify your creator profile before you can send packs for review. You can build drafts in the meantime.</p></div><div><a id="profilePublicLink" class="profile-public-link" href="#">VIEW PROFILE ↗</a></div></div>
+<section class="admin-panel studio-packs"><div class="admin-toolbar"><div><p class="section-kicker">01 / YOUR LIBRARY</p><h2>YOUR MODPACKS</h2></div><div class="toolbar-buttons"><button id="newPackButton" class="admin-quiet" type="button">+ NEW PACK</button><button id="refreshPacks" class="admin-quiet" type="button">REFRESH</button></div></div><p id="libraryMessage" class="admin-message" role="status"></p><div id="myPacks" class="submission-list studio-pack-grid"><p class="admin-muted">Loading your packs...</p></div></section>
 <div class="studio-grid">
-<section class="admin-panel">
-<p class="section-kicker">01 / PACK DETAILS</p><h2>CREATE A MODPACK</h2>
+<section class="admin-panel" id="packPanel">
+<p class="section-kicker" id="packKicker">02 / PACK DETAILS</p><h2 id="packHeading">CREATE A MODPACK</h2>
 <form id="packForm" class="author-form">
+<input id="editingPackId" type="hidden">
 <label for="packTitle">MODPACK NAME</label><input id="packTitle" required maxlength="120" placeholder="e.g. RSW REBUILT">
-<label for="gameTitle">GAME</label><input id="gameTitle" required maxlength="120" value="Mount & Blade II: Bannerlord">
-<label for="gameDomain">NEXUS GAME DOMAIN</label><input id="gameDomain" maxlength="100" placeholder="mountandblade2bannerlord">
+<label for="gameTitle">GAME</label><input id="gameTitle" required maxlength="120" value="Mount &amp; Blade II: Bannerlord">
+<label for="gameDomain">NEXUS GAME DOMAIN</label><input id="gameDomain" maxlength="100" placeholder="mountandblade2bannerlord" value="mountandblade2bannerlord">
+<p class="field-help">The word after nexusmods.com/ in your mods' links. Mods from a different game can't be added to this pack.</p>
 <label for="gameVersion">TARGET GAME VERSION</label><input id="gameVersion" required maxlength="40" placeholder="e.g. 1.4.8">
 <label for="dlc">REQUIRED DLC</label><input id="dlc" maxlength="250" placeholder="War Sails, separate multiple with commas">
+<label for="packCover">COVER PICTURE</label>
+<div class="cover-picker"><img id="packCoverPreview" class="cover-preview" alt="" hidden><div><input id="packCover" type="file" accept="image/jpeg,image/png,image/webp,image/avif"><p class="field-help">JPG, PNG, WebP or AVIF, up to 5 MB. A wide picture works best. Leave empty to use the game artwork.</p><button id="removeCover" class="admin-quiet" type="button" hidden>REMOVE PICTURE</button></div></div>
 <label for="packSummary">SHORT PACK SUMMARY</label><textarea id="packSummary" maxlength="300" rows="2" placeholder="What does this build focus on?"></textarea>
 <label for="packDescription">FULL PACK DESCRIPTION</label><textarea id="packDescription" maxlength="8000" rows="5" placeholder="Explain the build, goals and intended experience."></textarea>
 <label for="compatibility">COMPATIBILITY NOTES</label><textarea id="compatibility" maxlength="5000" rows="4" placeholder="Known conflicts, version locks, exclusions and requirements."></textarea>
 <label for="installation">INSTALLATION GUIDE</label><textarea id="installation" maxlength="5000" rows="4" placeholder="Explain the setup process."></textarea>
 <label for="troubleshooting">TROUBLESHOOTING</label><textarea id="troubleshooting" maxlength="5000" rows="3" placeholder="Known fixes and common problems."></textarea>
-<button class="red-button" type="submit">SAVE NEW PACK DRAFT</button><p id="packMessage" class="admin-message" role="status"></p>
+<div class="form-buttons"><button class="red-button" id="packSubmit" type="submit">SAVE NEW PACK DRAFT</button><button id="cancelPackEdit" class="admin-quiet" type="button" hidden>CANCEL</button></div><p id="packMessage" class="admin-message" role="status"></p>
 </form>
 </section>
-<section class="admin-panel">
-<p class="section-kicker">02 / NEXUS MOD LIST</p><h2>BUILD THE LOAD ORDER</h2>
-<p class="admin-muted">Nexus API search and automatic creator/description lookup will be connected after Nexus approves the public application. Until then, add a Nexus page link and title manually. No metadata is being scraped.</p>
+<section class="admin-panel" id="entryPanel">
+<p class="section-kicker">03 / LOAD ORDER</p><h2 id="entryHeading">BUILD THE LOAD ORDER</h2>
+<p class="admin-muted">Add each mod with its original Nexus page, in the order it should load. Nexus search and automatic details will come once Nexus approves the application. Until then, fill them in by hand.</p>
 <form id="entryForm" class="author-form">
-<label for="entryPack">SELECT YOUR DRAFT</label><select id="entryPack" required><option value="">CREATE OR SELECT A PACK FIRST</option></select>
-<label for="entryTitle">MOD TITLE / OFFICIAL MODULE</label><input id="entryTitle" required maxlength="160" placeholder="Exact mod name">
-<label for="entryUrl">ORIGINAL NEXUS MOD PAGE</label><input id="entryUrl" type="url" placeholder="https://www.nexusmods.com/game/mods/123">
+<input id="editingEntryId" type="hidden">
+<label for="entryPack">MODPACK</label><select id="entryPack" required><option value="">CREATE OR SELECT A PACK FIRST</option></select>
+<fieldset class="entry-type"><legend>ENTRY TYPE</legend>
+<label><input type="radio" name="entryType" value="nexus_mod" checked> Nexus mod</label>
+<label><input type="radio" name="entryType" value="official_module"> Official game module</label>
+</fieldset>
+<label for="entryTitle">TITLE</label><input id="entryTitle" required maxlength="160" placeholder="Exact name as shown on Nexus">
+<div id="nexusFields">
+<label for="entryUrl">ORIGINAL NEXUS MOD PAGE</label><input id="entryUrl" type="url" placeholder="https://www.nexusmods.com/mountandblade2bannerlord/mods/123">
+<label for="entryAuthor">ORIGINAL CREATOR</label><input id="entryAuthor" maxlength="160" placeholder="Exactly as written under &quot;Created by&quot; on Nexus">
+<label for="entryAuthorUrl">CREATOR'S NEXUS PROFILE (OPTIONAL)</label><input id="entryAuthorUrl" type="url" placeholder="https://www.nexusmods.com/mountandblade2bannerlord/users/123">
+<p class="field-help">Only add the profile link when "Created by" and "Uploaded by" are the same person on Nexus.</p>
+</div>
 <label for="entryGroup">LOAD-ORDER GROUP</label><input id="entryGroup" maxlength="100" value="General">
 <label for="entryInstall">INSTALLATION NOTE</label><textarea id="entryInstall" maxlength="2000" rows="2" placeholder="Specific file, install steps or settings."></textarea>
 <label for="entryCompatibility">COMPATIBILITY NOTE</label><textarea id="entryCompatibility" maxlength="2000" rows="2" placeholder="Dependencies, conflicts and version requirements."></textarea>
 <label class="studio-check"><input id="entryOptional" type="checkbox"> Optional mod</label>
-<button class="red-button" type="submit">ADD TO LOAD ORDER</button><p id="entryMessage" class="admin-message" role="status"></p>
+<div class="form-buttons"><button class="red-button" id="entrySubmit" type="submit">ADD TO LOAD ORDER</button><button id="cancelEntryEdit" class="admin-quiet" type="button" hidden>CANCEL</button></div><p id="entryMessage" class="admin-message" role="status"></p>
 </form>
-<div class="admin-toolbar"><h3>SELECTED PACK ENTRIES</h3><button id="refreshEntries" class="admin-quiet" type="button">REFRESH</button></div>
+<div class="admin-toolbar"><h3>CURRENT LOAD ORDER</h3><button id="refreshEntries" class="admin-quiet" type="button">REFRESH</button></div>
 <div id="entryList" class="submission-list"><p class="admin-muted">Select a pack to view its entries.</p></div>
 </section>
 </div>
-<section class="admin-panel studio-packs"><div class="admin-toolbar"><div><p class="section-kicker">03 / YOUR LIBRARY</p><h2>YOUR MODPACKS</h2></div><button id="refreshPacks" class="admin-quiet" type="button">REFRESH</button></div><div id="myPacks" class="submission-list"><p class="admin-muted">Loading your packs...</p></div></section>
 </section></section>
 </main>
-<script type="module" src="author.js?v=owner-identity-2"></script>
+<script type="module" src="author.js?v=upgrade-2026-12-20"></script>
 </body></html>

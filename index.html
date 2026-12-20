@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/icons/favicon-96.png" sizes="96x96" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><script src="fit-screen.js?v=1"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="favicon.ico" sizes="48x48"><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="assets/icons/favicon-96.png" sizes="96x96" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest"><script src="fit-screen.js?v=1"></script><script src="site-nav.js?v=1" defer></script>
 <meta name="theme-color" content="#111214">
 <meta name="google-site-verification" content="ZugXQH7vbepB9Th1C1-Rxgr2YXg9sB4ldEykOcmjqp8" />
 <meta name="description" content="Discover curated PC game modpacks, version-specific load orders, DLC compatibility, dependencies and installation guides.">
@@ -16,8 +16,8 @@
 <title>MOD VAULT | Game Modpacks & Load Orders</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=banner-art-1">
-<link rel="stylesheet" href="author.css?v=fit-screen-1">
+<link rel="stylesheet" href="styles.css?v=upgrade-2026-12-20">
+<link rel="stylesheet" href="author.css?v=upgrade-2026-12-20">
 
 
 </head>
@@ -25,13 +25,12 @@
 <header class="topbar">
 <a class="brand" href="#" data-home><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>MODPACK PLANNING & LOAD ORDERS</small></span></a>
 <nav class="main-nav" id="mainNav"><a class="active" href="#" data-home data-nav-id="home">HOME</a><a href="#library" data-home data-nav-id="library">LIBRARY</a><a href="authors.html" data-nav-id="creators">PACK CREATORS</a><a href="#about" data-nav-id="about">ABOUT</a></nav>
-<div class="top-actions"><i class="status-dot"></i><span>CURATED MOD BUILDS</span><a class="top-home" href="account.html">ACCOUNT</a><a class="top-home" href="admin.html" id="adminNav" hidden>ADMIN</a><button class="top-home" id="homeBtn">HOME</button><button class="top-home nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mainNav">MENU</button></div>
+<div class="top-actions"><i class="status-dot"></i><span>CURATED MOD BUILDS</span><a class="top-home" href="account.html">ACCOUNT</a><a class="top-home" href="admin.html" id="adminNav" hidden>ADMIN</a><button class="top-home nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="mainNav">MENU</button></div>
 </header>
 <main id="app" class="site-shell">
 <section id="homeView" class="view">
 <section class="masthead" data-cms-section="hero"><div class="mast-content"><p class="kicker"><i></i> PLAYER-CURATED MOD COLLECTIONS</p><h1 id="cmsHeroTitle">BUILD YOUR<br><em>OWN WORLD.</em></h1><p><span id="cmsHeroDescription">Find ready-to-use modpacks with organised load orders, version details, dependencies and clear installation guides.</span></p><button class="red-button" id="cmsHeroButton" onclick="document.getElementById('openGame').click()">EXPLORE THE LIBRARY <b>↗</b></button><picture class="mast-picture"><source type="image/webp" srcset="assets/images/New%20Project%2095%20%5B39F2875%5D.webp"><img class="mast-art" id="cmsHeroImage" src="assets/images/New%20Project%2095%20%5B39F2875%5D.png" alt="MOD VAULT 16:9 Bannerlord artwork"></picture></div><div class="mast-caption"><span>MOD VAULT / EST. 2026</span><span>01 GAME CURRENTLY AVAILABLE</span></div></section>
-<section class="home-library" id="library" data-cms-section="library"><div class="section-bar"><div><p class="section-kicker" id="cmsLibraryKicker">THE COLLECTION</p><h2 id="cmsLibraryTitle">AVAILABLE GAMES</h2></div><span class="section-count" id="homeGameCount">LOADING</span></div>
-<section class="directory-search" aria-label="Search published modpacks">
+<section class="home-library" id="library" data-cms-section="library"><section class="directory-search" aria-label="Search published modpacks">
   <div class="directory-search-title"><p class="section-kicker">FIND YOUR NEXT BUILD</p><h3>SEARCH MOD VAULT</h3><p>Search published modpacks by name, game, version, DLC, creator or description.</p></div>
   <label class="sr-only" for="directorySearch">Search all published modpacks</label>
   <input id="directorySearch" type="search" autocomplete="off" placeholder="Search modpacks, games, versions, creators...">
@@ -43,6 +42,7 @@
   </div>
   <div id="directoryResults" class="directory-results" hidden></div>
 </section>
+<div class="section-bar"><div><p class="section-kicker" id="cmsLibraryKicker">THE COLLECTION</p><h2 id="cmsLibraryTitle">AVAILABLE GAMES</h2></div><span class="section-count" id="homeGameCount">01 GAME</span></div>
 <button class="game-feature" id="openGame"><img src="assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg" alt="RSW REBUILT Bannerlord collection artwork"><span class="feature-gradient"></span><span class="feature-copy"><span class="red-label">AVAILABLE NOW</span><strong>MOUNT &amp; BLADE II:<br>BANNERLORD</strong><small>1 MODPACK AVAILABLE · WAR SAILS DLC</small></span><span class="feature-arrow">↗</span></button><p class="coming-soon" id="cmsLibraryDescription">MORE WORLDS WILL BE ADDED AS NEW PERSONAL COLLECTIONS ARE READY.</p></section>
 
 <section class="about-strip" id="about" data-cms-section="about"><div><p class="section-kicker" id="cmsAboutKicker">WHAT IS MOD VAULT?</p><h2 id="cmsAboutTitle">MODPACKS, MADE CLEAR.<br><span>NO MOD FILE HOSTING.</span></h2></div><p id="cmsAboutDescription">MOD VAULT helps players organise complete game setups. Each pack includes its target game version, DLC, mod selection, load order, dependencies, compatibility notes and installation steps. Mod pages and downloads stay on their original platforms.</p></section>
@@ -50,7 +50,7 @@
 <section id="gameView" class="view hidden">
 <button class="back-link" data-back-home>← BACK TO ALL GAMES</button>
 <section class="game-banner"><img class="banner-art game-banner-art" src="assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg" alt="" aria-hidden="true" decoding="async"><div class="game-banner-shade"></div><div class="game-banner-copy"><p class="section-kicker">GAME LIBRARY / 001</p><h1>MOUNT &amp; BLADE II:<br><em>BANNERLORD</em></h1><p>A curated collection of personal mod builds for Calradia.</p><span class="game-version">PC · TALEWORLDS · WAR SAILS DLC</span></div></section>
-<div class="section-bar game-section-bar"><div><p class="section-kicker">HANDPICKED FOR THIS GAME</p><h2>AVAILABLE MODPACKS</h2></div><span class="section-count" id="gamePackCount">LOADING</span></div>
+<div class="section-bar game-section-bar"><div><p class="section-kicker">HANDPICKED FOR THIS GAME</p><h2>AVAILABLE MODPACKS</h2></div><span class="section-count" id="gamePackCount">1 MODPACK</span></div>
 <div id="packGrid" class="pack-grid"><p class="muted">Loading published modpacks...</p></div>
 </section>
 <section id="packView" class="view hidden">
@@ -58,7 +58,7 @@
 <section class="pack-banner"><img class="banner-art pack-banner-art" src="assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg" alt="" aria-hidden="true" decoding="async"><div class="pack-banner-shade"></div><div class="pack-banner-copy"><p class="section-kicker">MOD VAULT MODPACK / BY <span id="packCreatorDetail">@RSWAQAR</span></p><h1>RSW<br><em>REBUILT.</em></h1><p>Vanilla+ Gore, Physics, Gear &amp; Diplomacy Build</p><div class="banner-tags"><span>BANNERLORD V1.4.8</span><span>WAR SAILS DLC</span><span>36 HANDPICKED MODS</span></div></div></section>
 <div class="pack-layout"><div class="main-column">
 <article class="author-note"><p class="section-kicker">ABOUT THIS MODPACK</p><h2>THE BUILD, THE LOAD ORDER, THE DETAILS</h2><p>This is a personal, handpicked mod collection built around the way I prefer to play Bannerlord. I selected these mods to bring together gore, ragdoll physics, equipment, character customization, visual atmosphere and deeper kingdom diplomacy while keeping vanilla combat physics intact.</p><p>These are my personal choices and preferences, not an official TaleWorlds collection or a universal recommendation. Mod versions, dependencies and compatibility can change. Check each mod's Files and Posts sections before installing, back up your saves, and use the stated game version and load order as your starting point.</p><p>The list targets Bannerlord v1.4.8 with War Sails. The guide also specifies exclusions and setup rules. Read each entry before downloading.</p><strong class="author-credit">Modpack created by <span id="packCreatorNote">@RSWaqar</span></strong></article>
-<div class="section-bar mods-heading"><div><p class="section-kicker">THE FULL BUILD</p><h2>MOD LIST &amp; LOAD ORDER</h2></div><span class="section-count">36 MODS</span></div><div class="install-progress hidden" id="installProgress" aria-live="polite"><div class="install-progress-top"><p class="section-kicker">INSTALL CHECKLIST</p><b data-install-count>0 / 0</b><button class="install-reset hidden" type="button" data-install-reset>RESET</button></div><div class="install-bar"><span data-install-bar></span></div><p class="install-status" data-install-status></p></div>
+<div class="section-bar mods-heading"><div><p class="section-kicker">THE FULL BUILD</p><h2>MOD LIST &amp; LOAD ORDER</h2></div><span class="section-count">36 MODS</span></div><p class="list-curator no-owner-badge" id="listCurator"></p><div class="install-progress hidden" id="installProgress" aria-live="polite"><div class="install-progress-top"><p class="section-kicker">INSTALL CHECKLIST</p><b data-install-count>0 / 0</b><button class="install-reset hidden" type="button" data-install-reset>RESET</button></div><div class="install-bar"><span data-install-bar></span></div><p class="install-status" data-install-status></p></div>
 <div class="official-note"><b>OFFICIAL TALEWORLDS MODULES / POSITIONS 07–12</b><p>07 Native · 08 SandBox Core · 09 CustomBattle · 10 Sandbox · 11 StoryMode · 12 War Sails</p></div>
 <section class="pack-guide">
 <div class="guide-intro"><p class="section-kicker">READ BEFORE INSTALLING</p><h3>BUILD PHILOSOPHY &amp; VERSION LOCK</h3><p>This collection targets <strong>Bannerlord v1.4.8 with War Sails</strong>. It keeps vanilla combat physics and focuses on five core gore and ragdoll pillars, then adds equipment, character customization, battlefield atmosphere and kingdom politics.</p></div>
@@ -86,7 +86,8 @@
 <section class="side-panel"><p class="section-kicker">SETUP CHECKLIST</p><h3>BEFORE YOU INSTALL</h3><ul class="setup-list"><li>Use the v1.4.x / v1.4.8 files specified in the guide.</li><li>Leave out the optional RBM patches for OSA, OSW, OSS, Swadian Armoury and Bahamut's Armory.</li><li>The guide excludes RBM, My Little Warband, Calradia at War, Xorberax's Legacy and Serve as Soldier.</li><li>Back up your saves. Verify dependencies and game-version compatibility on each mod page.</li><li>For Windows DLL files, run <code>dir -Path "Modules" -Recurse | Unblock-File</code> from the Bannerlord root folder.</li></ul></section>
 <section class="side-panel side-disclaimer"><p class="section-kicker">PLEASE NOTE</p><p>MOD VAULT does not host mod files. Each download button opens its original Nexus Mods page. Support the original mod authors.</p></section>
 </aside></div>
-<footer class="site-footer"><a class="brand footer-brand" href="#" data-home><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>MODPACK PLANNING & LOAD ORDERS</small></span></a><span>CURATED BY @RSWAQAR</span><span>MOD FILES BELONG TO THEIR RESPECTIVE AUTHORS.</span></footer>
+
 </section>
-</main><script type="module" src="app.js?v=banner-art-1"></script>
+</main>
+<footer class="site-footer"><a class="brand footer-brand" href="#" data-home><span class="brand-mark">M</span><span>MOD<span class="brand-red">VAULT</span><small>MODPACK PLANNING & LOAD ORDERS</small></span></a><span>CURATED BY @RSWAQAR</span><nav class="footer-links" aria-label="Footer"><a href="#library" data-home>LIBRARY</a><a href="authors.html">PACK CREATORS</a><a href="account.html">ACCOUNT</a></nav><span>MOD FILES BELONG TO THEIR RESPECTIVE AUTHORS.</span></footer><script type="module" src="app.js?v=upgrade-2026-12-20"></script>
 </body></html>

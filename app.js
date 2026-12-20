@@ -138,20 +138,7 @@ function show(id, updateRoute = true) {
 document.querySelectorAll("[data-home]").forEach(el => el.addEventListener("click", e => { e.preventDefault(); show("homeView"); }));
 document.querySelector("[data-back-home]")?.addEventListener("click", () => show("homeView"));
 document.querySelector("[data-back-game]")?.addEventListener("click", () => openGameView(selectedPack ? gameKeyFor(selectedPack.game_title) : currentGameKey));
-document.getElementById("homeBtn")?.addEventListener("click", () => show("homeView"));
-// Phone menu: opens the main navigation below the header on small screens.
-const navToggle = document.getElementById("navToggle");
-const mainNav = document.getElementById("mainNav");
-function setNavOpen(open) {
-  if (!navToggle || !mainNav) return;
-  mainNav.classList.toggle("is-open", open);
-  navToggle.setAttribute("aria-expanded", String(open));
-  navToggle.textContent = open ? "CLOSE" : "MENU";
-}
-navToggle?.addEventListener("click", event => { event.stopPropagation(); setNavOpen(!mainNav.classList.contains("is-open")); });
-mainNav?.addEventListener("click", event => { if (event.target.closest("a")) setNavOpen(false); });
-document.addEventListener("click", event => { if (mainNav?.classList.contains("is-open") && !mainNav.contains(event.target)) setNavOpen(false); });
-document.addEventListener("keydown", event => { if (event.key === "Escape") setNavOpen(false); });
+// The phone MENU button is handled by site-nav.js, shared by every public page.
 
 const packGrid = document.getElementById("packGrid");
 const modList = document.getElementById("modList");
@@ -296,17 +283,43 @@ function openPack(pack, fromHistory = false) {
   tags.replaceChildren();
   [pack.game_version ? "VERSION " + pack.game_version : null, ...(Array.isArray(pack.dlc) ? pack.dlc : (pack.dlc ? [pack.dlc] : [])), "MODPACK LOAD ORDER"].filter(Boolean)
     .forEach(label => text(tags, "span", "", label));
+  // A pack's own cover picture, when it has one, replaces the game artwork in its banner.
+  const bannerArt = document.querySelector(".pack-banner-art");
+  if (bannerArt) {
+    const custom = safeCover(pack.cover_image_url);
+    bannerArt.src = custom || "assets/images/56a0a578cad3e3be24fa9bc767f2373e.jpg";
+    bannerArt.classList.toggle("is-custom-cover", !!custom);
+  }
   const note = document.querySelector(".author-note");
   note.replaceChildren();
   text(note, "p", "section-kicker", "ABOUT THIS MODPACK");
   text(note, "h2", "", pack.title);
   if (pack.summary) text(note, "p", "", pack.summary);
   if (pack.description) text(note, "p", "pack-long-copy", pack.description);
-  if (pack.compatibility_notes) text(note, "p", "pack-long-copy", "COMPATIBILITY:\n" + pack.compatibility_notes);
-  if (pack.installation_guide) text(note, "p", "pack-long-copy", "INSTALLATION GUIDE:\n" + pack.installation_guide);
-  if (pack.troubleshooting) text(note, "p", "pack-long-copy", "TROUBLESHOOTING:\n" + pack.troubleshooting);
+  // The long guide sections fold away so the page stays easy to scan.
+  for (const [label, value, open] of [["INSTALLATION GUIDE", pack.installation_guide, true], ["COMPATIBILITY", pack.compatibility_notes, false], ["TROUBLESHOOTING", pack.troubleshooting, false]]) {
+    if (!value) continue;
+    const fold = document.createElement("details");
+    fold.className = "guide-fold";
+    fold.open = open && window.matchMedia("(min-width: 851px)").matches;
+    text(fold, "summary", "", label);
+    text(fold, "p", "pack-long-copy", value);
+    note.append(fold);
+  }
   const curatorCredit = text(note, "strong", "author-credit", "Modpack curated by " + creatorLabel(pack));
   appendOfficialBadge(curatorCredit, pack.author_profiles);
+  // One curator line for the whole list, instead of one on every mod card.
+  const listCurator = $("listCurator");
+  if (listCurator) {
+    listCurator.replaceChildren(document.createTextNode("Every entry below is part of " + title + ", curated by " + creatorLabel(pack)));
+    const creatorProfile = pack.author_profiles || {};
+    if (creatorProfile.handle) {
+      const link = document.createElement("a");
+      link.href = "profile.html?handle=" + encodeURIComponent(creatorProfile.handle);
+      link.textContent = "VIEW CREATOR";
+      listCurator.append(" · ", link);
+    }
+  }
   document.querySelector(".pack-guide")?.classList.add("hidden");
   document.querySelector(".official-note")?.classList.add("hidden");
   const side = document.querySelector(".side-column");
@@ -415,7 +428,9 @@ function renderEntries() {
     [e.title,e.group_name,e.creator_notes,e.install_note,e.compatibility_note,e.original_author,e.nexus_summary].join(" ").toLowerCase().includes(q));
   if (sort?.value === "az") rows.sort((a,b) => a.title.localeCompare(b.title));
   if (!rows.length) { text(modList,"p","muted","No entries match your search."); return; }
+  let previous = null;
   for (const entry of rows) {
+    const sameGroupAsPrevious = previous && previous.group_name === entry.group_name;
     const card = document.createElement("article"); card.className = "mod-card";
     text(card,"div","order",String(entry.position).padStart(2,"0"));
     const body = document.createElement("div");
@@ -437,23 +452,18 @@ function renderEntries() {
     if (entry.nexus_summary && entry.nexus_summary !== entry.creator_notes) text(body,"p","",entry.nexus_summary);
     if (entry.nexus_version) text(body,"p","entry-version","Listed version: "+entry.nexus_version);
     if (entry.install_note) text(body,"p","install","Setup note: "+entry.install_note);
-    if (entry.compatibility_note) text(body,"p","","Compatibility: "+entry.compatibility_note);
+    // A group often shares one compatibility sentence; show it in full only once.
+    if (entry.compatibility_note) {
+      if (sameGroupAsPrevious && previous.compatibility_note === entry.compatibility_note) text(body,"p","same-note","Compatibility: same as the entry above.");
+      else text(body,"p","","Compatibility: "+entry.compatibility_note);
+    }
     if (entry.nexus_description) {
       const details=document.createElement("details"); details.className="mod-full-description";
       text(details,"summary","","VIEW FULL MOD DESCRIPTION");
       text(details,"p","",entry.nexus_description); body.append(details);
     }
     if (entry.optional) text(body,"p","entry-version","OPTIONAL ENTRY");
-    // The owner badge already appears at the top of the pack page, so the
-    // per-mod curator line stays plain. "no-owner-badge" stops the automatic
-    // @mention badge from being added here.
-    const curator = text(body,"p","collection-curator-credit no-owner-badge","Included in " + selectedPack.title + ", curated by " + creatorLabel(selectedPack));
-    const profile = selectedPack.author_profiles || {};
-    if (!profile.is_owner && profile.is_admin) text(curator,"span","admin-role-tag admin-role-tag-premium","✦ ADMIN");
-    if (profile.handle) {
-      const a = document.createElement("a"); a.href = "profile.html?handle=" + encodeURIComponent(profile.handle);
-      a.textContent = "VIEW CREATOR"; curator.append(" · ",a);
-    }
+    previous = entry;
     card.append(body);
     const actions = document.createElement("div"); actions.className = "mod-actions";
     const nexusUrl = safeLink(entry.source_url || (
@@ -535,6 +545,13 @@ function syncDirectorySearchUrl() {
   const q=(directorySearch?.value||"").trim();
   setRouteParam("q",q||null,true);
 }
+// Pack covers may only come from this project's media storage or the site's own images.
+function safeCover(value) {
+  const text = String(value || "");
+  if (/^assets\/images\/[^\s/]+$/.test(text)) return text;
+  if (/^https:\/\/fwjsrquadpcajzdrllzh\.supabase\.co\/storage\/v1\/object\/public\/mod-vault-media\/\S+$/.test(text)) return text;
+  return "";
+}
 function renderPackCards() {
   packGrid.replaceChildren();
   const gamePacks = currentGameKey ? packs.filter(pack => gameKeyFor(pack.game_title) === currentGameKey) : packs;
@@ -544,8 +561,10 @@ function renderPackCards() {
     const cover = document.createElement("div"); cover.className = "pack-cover";
     const img = document.createElement("img");
     // Same artwork as a light WebP copy; the original PNG is the fallback.
-    img.src = "assets/images/New%20Project%2095%20%5B78230A4%5D.webp";
+    const customCover = safeCover(pack.cover_image_url);
+    img.src = customCover || "assets/images/New%20Project%2095%20%5B78230A4%5D.webp";
     img.onerror = () => { img.onerror = null; img.src = "assets/images/New%20Project%2095%20%5B78230A4%5D.png"; };
+    img.loading = "lazy";
     img.alt = "MOD VAULT modpack artwork"; cover.append(img);
     const copy = document.createElement("div"); copy.className = "pack-feature-copy";
     text(copy,"span","red-label","PERSONAL MODPACK");
@@ -565,7 +584,7 @@ function renderPackCards() {
 }
 async function loadPublicPacks() {
   const current = await supabase.from("modpacks")
-    .select("id,title,slug,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,published_at,creator_profile_id,author_profiles(handle,display_name,is_admin,is_owner)")
+    .select("id,title,slug,game_title,game_version,dlc,summary,description,compatibility_notes,installation_guide,troubleshooting,published_at,cover_image_url,creator_profile_id,author_profiles(handle,display_name,is_admin,is_owner)")
     .eq("status","published").order("published_at",{ascending:false});
 
   packs = current.data || [];
@@ -588,7 +607,7 @@ async function loadPublicPacks() {
   }
 
   const games = gamesInLibrary();
-  $("homeGameCount").textContent = String(games.length).padStart(2,"0") + " GAMES";
+  $("homeGameCount").textContent = String(games.length).padStart(2,"0") + (games.length === 1 ? " GAME" : " GAMES");
   const caption = document.querySelector(".mast-caption span:last-child");
   if (caption && games.length) caption.textContent = String(games.length).padStart(2,"0") + " GAME" + (games.length === 1 ? "" : "S") + " CURRENTLY AVAILABLE";
   renderGameFeatures(games);
@@ -650,7 +669,8 @@ function prepareGameView(game) {
       version.textContent = useDefaults ? gameBannerDefaults.version : ["PC", ...dlc.map(name => name.toUpperCase() + " DLC")].join(" · ");
     }
   }
-  $("gamePackCount").textContent = (game ? game.packs.length : packs.length) + " MODPACKS";
+  const packCount = game ? game.packs.length : packs.length;
+  $("gamePackCount").textContent = packCount + (packCount === 1 ? " MODPACK" : " MODPACKS");
   renderPackCards();
 }
 function openGameView(key, fromHistory = false) {
@@ -665,7 +685,7 @@ function renderGameFeatures(games) {
   document.querySelectorAll(".game-feature[data-extra-game]").forEach(node => node.remove());
   if (!games.length) {
     feature.querySelector(".feature-copy strong").textContent = "NO GAMES AVAILABLE";
-    feature.querySelector(".feature-copy small").textContent = "0 PUBLISHED MODPACKS";
+    feature.querySelector(".feature-copy small").textContent = "NO MODPACKS YET";
     feature.onclick = () => openGameView("");
     return;
   }
@@ -681,7 +701,8 @@ function renderGameFeatures(games) {
       previous = card;
     }
     card.querySelector(".feature-copy strong").textContent = game.title.toUpperCase();
-    card.querySelector(".feature-copy small").textContent = game.packs.length + " PUBLISHED MODPACKS";
+    const dlc = [...new Set(game.packs.flatMap(pack => Array.isArray(pack.dlc) ? pack.dlc : (pack.dlc ? [pack.dlc] : [])))];
+    card.querySelector(".feature-copy small").textContent = [game.packs.length + (game.packs.length === 1 ? " MODPACK AVAILABLE" : " MODPACKS AVAILABLE"), ...dlc.map(name => name.toUpperCase() + " DLC")].join(" · ");
     card.onclick = () => openGameView(game.key);
   });
 }

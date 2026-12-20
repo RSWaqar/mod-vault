@@ -259,3 +259,66 @@
 @media (max-width:580px),(pointer:coarse) and (max-device-width:580px){
   .banner-art{width:100%;object-position:50% 80%;filter:brightness(.45) saturate(.8);-webkit-mask-image:linear-gradient(90deg,#0006,#000 60%);mask-image:linear-gradient(90deg,#0006,#000 60%)}
 }
+
+/* ===== 2026-12-20 visual upgrade ===== */
+[hidden]{display:none!important}
+
+/* Header: keep everything on one line on small laptops and tablets */
+@media (max-width:1199px){.top-actions>span,.top-actions>.status-dot{display:none}.main-nav{margin-left:22px}.main-nav a{padding:0 12px}}
+@media (min-width:851px) and (max-width:1023px){.topbar .brand small{display:none}.main-nav a{padding:0 10px;letter-spacing:.1em}}
+.main-nav a[aria-current="page"]{color:#fff}
+.top-home.is-current{border-color:var(--red)}
+
+/* Footer outside the page column: full-width band, aligned with the header */
+body>.site-footer{margin:56px 0 0;padding:28px max(calc((100% - 1140px)/2),30px)}
+.footer-links{display:flex;flex-wrap:wrap;gap:6px 18px}
+.footer-links a{color:#aeb8c4;text-decoration:none;font-weight:800;letter-spacing:.12em}
+.footer-links a:hover{color:#fff}
+@media (max-width:850px),(pointer:coarse) and (max-device-width:850px){body>.site-footer{padding:24px 20px;margin-top:40px}}
+@media (max-width:580px),(pointer:coarse) and (max-device-width:580px){body>.site-footer{padding:22px 15px}}
+
+/* Homepage hero: text and artwork side by side on wide screens */
+@media (min-width:1200px){
+  .mast-content{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:56px;align-items:start}
+  .mast-content>*{grid-column:1}
+  .mast-content .mast-art{grid-column:2;grid-row:1 / span 6;align-self:center;margin:0;max-width:none;width:100%}
+}
+
+/* Pack page: folding guide sections and one curator line */
+.guide-fold{border-top:1px solid #303b48;margin-top:14px;padding-top:4px}
+.guide-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;color:#e8edf2;font:800 10px/1 var(--body);letter-spacing:.14em}
+.guide-fold>summary::-webkit-details-marker{display:none}
+.guide-fold>summary::after{content:"+";color:var(--red);font-size:16px;line-height:1;transition:transform .2s}
+.guide-fold[open]>summary::after{transform:rotate(45deg)}
+.guide-fold>summary:hover{color:#fff}
+.guide-fold>.pack-long-copy,.guide-fold>p{margin-top:2px}
+.list-curator{margin:-8px 0 16px;color:#9aa6b3;font-size:11px;line-height:1.6}
+.list-curator a{color:#ff858b;font-weight:800;letter-spacing:.08em;font-size:9px}
+.mod-card .same-note{color:#7f8b98;font-style:italic}
+.pack-banner-art.is-custom-cover{object-position:50% 50%}
+
+/* Gentle motion: cards rise in when they appear; respects "reduce motion" */
+@keyframes mv-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .game-feature,.pack-feature,.creator-card,.profile-pack-card,.profile-hero,.directory-result{animation:mv-rise .5s cubic-bezier(.2,.7,.2,1) both}
+  .mod-card{animation:mv-rise .4s cubic-bezier(.2,.7,.2,1) both}
+  .mod-card:nth-child(2){animation-delay:.04s}.mod-card:nth-child(3){animation-delay:.08s}.mod-card:nth-child(4){animation-delay:.12s}.mod-card:nth-child(5){animation-delay:.16s}.mod-card:nth-child(n+6){animation-delay:.2s}
+  .creator-card:nth-child(2),.profile-pack-card:nth-child(2){animation-delay:.06s}.creator-card:nth-child(n+3),.profile-pack-card:nth-child(n+3){animation-delay:.12s}
+  .mod-card,.creator-card,.profile-pack-card{transition:border-color .2s,transform .2s,box-shadow .2s}
+  .mod-card:hover,.creator-card:hover,.profile-pack-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px #0006}
+}
+.mod-card:hover{border-color:#4a5663}
+/* Hero band: full width like the header, text lined up with the logo (overrides the older !important rule). */
+@media (min-width:851px){
+  .masthead{margin-left:min(0px,calc((1200px - calc(var(--vw,1vw)*100))/2)) !important;margin-right:min(0px,calc((1200px - calc(var(--vw,1vw)*100))/2)) !important;padding-left:max(calc((100% - 1140px)/2),32px) !important;padding-right:max(calc((100% - 1140px)/2),32px) !important}
+  .mast-caption{max-width:none}
+}
+@media (min-width:1200px){
+  .mast-content{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+  .mast-content>*{justify-self:start}
+  .mast-content .mast-art{justify-self:stretch}
+}
+@media (min-width:851px){.mast-content{margin-left:0;margin-right:auto}}
+/* Short pages keep the footer at the bottom of the screen. */
+.public-page{min-height:100vh;display:flex;flex-direction:column}
+.public-page>main{flex:1 0 auto;width:100%}

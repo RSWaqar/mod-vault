@@ -112,6 +112,7 @@ The `supabase-*.sql` files are the record of the live database. To rebuild it, r
 11. `supabase-owner-identity.sql`
 12. `supabase-security-and-data-fixes-2026-12-20.sql`
 13. `supabase-audit-log-2026-12-20.sql`
+14. `supabase-studio-upgrades-2026-12-20.sql` (all-or-nothing reorder/delete, pack cover pictures, creator cover uploads)
 
 Do not re-run them on the live project. `supabase-admin-review.sql` is a note only. Each mod entry's original creator is the "Created by" name on its Nexus page. A profile link is added only when that name matches the Nexus uploader exactly.
 
@@ -177,3 +178,14 @@ GitHub Pages runs its own build and deployment workflow.
 ## Credits
 
 MOD VAULT is a personal curation project. Game trademarks, mod names and downloadable files belong to their respective owners and creators. Support original mod authors and follow each platform's terms.
+
+
+## Modpack Studio and Admin (2026-12-20)
+
+- Creators see the admin's note when a pack is sent back, can edit or delete drafts, edit entries, add a cover picture and reset a forgotten password.
+- Every Nexus entry has an "Original creator" field (exact "Created by" name) and an optional profile link, used only when "Created by" equals "Uploaded by". Changing a mod's link clears the old creator.
+- Mods must belong to the same Nexus game as their pack. Empty packs cannot be sent for review.
+- Moving and deleting entries runs as one database action (`reorder_modpack_entries`, `delete_modpack_entry`), so a dropped connection can't leave gaps or duplicates.
+- Pack covers live in the `mod-vault-media` bucket. Creators can only upload to `pack-covers/<their user id>/`; the database only accepts covers from that bucket or `assets/images/`.
+- The Admin "Change log" tab lists recent recorded changes. The old one-time RSW REBUILT repair button was removed.
+- Password-reset emails link back to `author.html`; the site address must be in Supabase Auth's allowed redirect URLs.
