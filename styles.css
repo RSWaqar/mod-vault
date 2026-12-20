@@ -321,4 +321,5 @@ body>.site-footer{margin:56px 0 0;padding:28px max(calc((100% - 1140px)/2),30px)
 @media (min-width:851px){.mast-content{margin-left:0;margin-right:auto}}
 /* Short pages keep the footer at the bottom of the screen. */
 .public-page{min-height:100vh;display:flex;flex-direction:column}
-.public-page>main{flex:1 0 auto;width:100%}
+.public-page>main{flex:1 0 auto}
+.public-page>main:not(.admin-shell){width:100%}
